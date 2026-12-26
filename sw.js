@@ -1,4 +1,4 @@
-const name = "loop-shell-2";
+const name = "loop-shell-3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -16,28 +16,36 @@ self.addEventListener("install", (e) =>
           "./src/ui/library.js",
           "./manifest.webmanifest",
           "./icon.png",
+          "./src/offline.js",
         ]),
       ),
   ),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k.startsWith("loop-shell-") && k !== name)
-            .map((k) => caches.delete(k)),
-        ),
-      ),
+    (async () => {
+      for (const key of await caches.keys())
+        if (key.startsWith("loop-shell-") && key !== name)
+          await caches.delete(key);
+      await self.clients.claim();
+    })(),
   ),
 );
 self.addEventListener("fetch", (e) => {
-  if (!e.request.url.startsWith(self.registration.scope)) return;
+  if (
+    e.request.method !== "GET" ||
+    !e.request.url.startsWith(self.registration.scope)
+  )
+    return;
   e.respondWith(
     caches
       .open(name)
-      .then(async (c) => (await c.match(e.request)) || fetch(e.request)),
+      .then(
+        async (c) =>
+          (await c.match(
+            e.request.mode === "navigate" ? "./index.html" : e.request,
+            { ignoreSearch: true },
+          )) || fetch(e.request),
+      ),
   );
 });

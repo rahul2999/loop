@@ -7,7 +7,19 @@ export async function metadata(file) {
     added: Date.now(),
     id: JSON.stringify([file.name, file.size, file.lastModified]),
   };
-  const b = new Uint8Array(await file.slice(0, 2097152).arrayBuffer());
+  const header = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+  if (
+    header.length < 10 ||
+    header[0] !== 73 ||
+    header[1] !== 68 ||
+    header[2] !== 51
+  )
+    return t;
+  const end = Math.min(
+    2097152,
+    10 + header.slice(6).reduce((n, b) => n * 128 + (b & 127), 0),
+  );
+  const b = new Uint8Array(await file.slice(0, end).arrayBuffer());
   const str = (a) => new TextDecoder().decode(a);
   if (str(b.slice(0, 3)) !== "ID3" || ![3, 4].includes(b[3])) return t;
   const size = (i, m) => b.slice(i, i + 4).reduce((s, n) => s * m + n, 0);

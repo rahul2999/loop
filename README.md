@@ -10,7 +10,7 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 2. Launch Loop from the new icon while online. Tap **Open folder** and select a music folder in Files. If unavailable, tap **Import files** to keep local copies.
 3. Open **Songs** and tap the first song. Tap the mini-player title to expand it. The heart saves a favourite. The three dots on a song let you create a playlist.
 4. Lock the phone before the song ends. Check whether the next track starts. Try your AirPods controls and check the Lock Screen.
-5. Switch to airplane mode, close Loop and reopen it from the icon. Try a track again.
+5. Open **•••** and check for “Loop is ready offline”. Switch to airplane mode, close Loop and reopen it from the icon. Try a track again.
 
 ## Choose how to store music
 
@@ -35,7 +35,7 @@ Background transitions, remote controls and Dynamic Island presentation need rea
 
 ## Storage and privacy
 
-Import files copies files without uploading them or modifying originals. Keep backups. Clearing website data or storage eviction can erase the collection. Import in the Home Screen app because a Safari tab may have separate storage. Loop has no folder monitoring or individual track deletion in this preview.
+The **Import files** action copies files without uploading them or modifying originals. Keep backups. Clearing website data or storage eviction can erase the collection. Import in the Home Screen app because a Safari tab may have separate storage. Loop has no folder monitoring or individual track deletion in this preview.
 
 GitHub Pages serves the static assets. Browser storage is shared by origin, so other code hosted on the same origin could access it. Use a dedicated HTTPS origin for isolation.
 

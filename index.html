@@ -11,7 +11,7 @@
 <header><strong>Loop</strong><button id="menu" aria-label="Library options" disabled>•••</button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
-<dialog class="actions"><button id="add" disabled>Import files</button><button disabled id="browse">Open folder</button><button disabled id="export">Export JSON</button><button disabled id="restore">Load JSON</button><button id="done">Close</button></dialog>
+<dialog class="actions"><button id="add" disabled>Import files</button><button disabled id="browse">Open folder</button><button disabled id="export">Export JSON</button><button disabled id="restore">Load JSON</button><small id="offline" role="status">Checking offline availability…</small><button id="done">Close</button></dialog>
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">
 <main></main>
@@ -19,4 +19,4 @@
 <dialog id="player"></dialog>
 <audio preload="metadata"></audio>
 <script type="module" src="src/main.js"></script>
-</body></html>
+<script src="src/offline.js"></script></body></html>

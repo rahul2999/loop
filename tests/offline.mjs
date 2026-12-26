@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync, existsSync } from "node:fs";
+test("offline navigation and modules resolve from the installed cache", async () => {
+  const handlers = {},
+    assets = new Set(),
+    cache = {
+      addAll: async (paths) => {
+        for (const path of paths) {
+          assert.ok(existsSync(path), path);
+          assets.add(path);
+        }
+      },
+      match: (key) =>
+        assets.has(key.url?.replace("https://example.org/loop/", "./") ?? key)
+          ? "cached"
+          : null,
+    };
+  vm.runInNewContext(readFileSync("sw.js", "utf8"), {
+    self: {
+      registration: { scope: "https://example.org/loop/" },
+      addEventListener: (type, fn) => (handlers[type] = fn),
+    },
+    caches: { open: async () => cache },
+    fetch: () => {
+      throw Error("network unavailable");
+    },
+  });
+  let job;
+  handlers.install({ waitUntil: (p) => (job = p) });
+  await job;
+  for (const [mode, path] of [
+    ["navigate", "?source=home"],
+    ["cors", "src/main.js"],
+    ["cors", "src/library/playlist.js"],
+    ["cors", "src/offline.js"],
+  ]) {
+    handlers.fetch({
+      request: { mode, url: "https://example.org/loop/" + path, method: "GET" },
+      respondWith: (p) => (job = p),
+    });
+    assert.equal(await job, "cached");
+  }
+});
