@@ -1,26 +1,34 @@
-const name = "loop-shell-4";
+const name = "loop-shell-local";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
       .open(name)
       .then((c) =>
-        c.addAll([
-          "./",
-          "./index.html",
-          "./src/ui/player.js",
-          "./src/ui/icons.js",
-          "./src/library/metadata.js",
-          "./src/library/database.js",
-          "./src/library/playlist.js",
-          "./src/styles/app.css",
-          "./src/main.js",
-          "./src/ui/library.js",
-          "./manifest.webmanifest",
-          "./icon.png?v=4",
-          "./src/player/queue.js",
-          "./src/player/controller.js",
-          "./src/offline.js",
-        ]),
+        c.addAll(
+          [
+            "./index.html",
+            "./src/ui/player.js",
+            "./src/ui/transport.js",
+            "./src/styles/player.css",
+            "./src/ui/icons.js",
+            "./src/library/metadata.js",
+            "./src/library/database.js",
+            "./src/library/playlist.js",
+            "./src/styles/app.css",
+            "./src/main.js",
+            "./src/ui/library.js",
+            "./manifest.webmanifest",
+            "./icon.png?v=4",
+            "./src/player/queue.js",
+            "./src/player/controller.js",
+            "./src/offline.js",
+          ].map(
+            (path) =>
+              new Request(new URL(path, self.registration.scope), {
+                cache: "reload",
+              }),
+          ),
+        ),
       ),
   ),
 );

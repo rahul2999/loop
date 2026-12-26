@@ -1,0 +1,257 @@
+/* Keep the physical hit area independent of the visible glyph. */
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #575b70;
+  outline-offset: 3px;
+}
+#player .top {
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+#player .top button,
+.controls button,
+#mini button:not(.row),
+[data-do="heart"] {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+#player .top button:active,
+.controls button:not(.primary):active,
+#mini button:not(.row):active {
+  background: #ededf0;
+  color: #111;
+}
+#player .hero {
+  width: min(
+    100%,
+    max(
+      130px,
+      calc(
+        100dvh -
+        460px -
+        env(safe-area-inset-top) -
+        env(safe-area-inset-bottom)
+      )
+    )
+  );
+  margin: clamp(12px, 2.8vh, 30px) auto;
+}
+.info small {
+  margin-top: 3px;
+}
+#player [data-do="heart"][aria-pressed="true"] {
+  background: none;
+}
+#player [data-do="heart"] svg {
+  width: 26px;
+  height: 26px;
+}
+.timeline {
+  margin: 9px 0 0;
+}
+.timeline input[type="range"] {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+  height: 44px;
+  width: 100%;
+  margin: 0;
+  background:
+    linear-gradient(
+      to right,
+      #171719 var(--played, 0%),
+      #dedee3 var(--played, 0%)
+    )
+    center / 100% 5px no-repeat;
+  border-radius: 4px;
+  transition: background-size 0.16s;
+}
+.timeline input:active {
+  background-size: 100% 8px;
+}
+.timeline input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  background: #141416;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px white;
+  transition: transform 0.15s;
+}
+.timeline input:active::-webkit-slider-thumb {
+  transform: scale(1.35);
+}
+.timeline input::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  background: #141416;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+.timeline .between {
+  margin-top: -9px;
+  pointer-events: none;
+}
+.timeline small {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.controls {
+  gap: 0;
+  margin: clamp(12px, 2.6vh, 28px) 0;
+}
+.controls .primary {
+  width: clamp(64px, 18vw, 76px);
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow: 0 5px 14px #15151a20;
+}
+.controls .primary svg {
+  width: 32px;
+  height: 32px;
+}
+.controls button:active {
+  opacity: 0.85;
+  transform: scale(0.91);
+}
+.controls [data-do="next"] svg,
+.controls [data-do="prev"] svg {
+  width: 29px;
+  height: 29px;
+}
+.controls .mode {
+  position: relative;
+  color: #54545c;
+}
+.controls .mode[aria-pressed="true"] {
+  background: #eeeef1;
+  color: black;
+}
+.controls .mode[aria-pressed="true"]::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  position: absolute;
+  bottom: 3px;
+}
+.controls .one {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 750;
+}
+#player .tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: none;
+  margin-top: 18px;
+}
+#player .tools button {
+  width: 100%;
+  background: #f5f5f7;
+  border-radius: 15px;
+  font-size: 14px;
+  padding: 0 5px;
+}
+.count {
+  color: #5a5a63;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#mini:not(:empty) {
+  position: relative;
+  overflow: hidden;
+  gap: 0;
+  padding-inline: 10px 6px;
+}
+#mini:not(:empty)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--played, 0%);
+  height: 2px;
+  background: #232328;
+  pointer-events: none;
+}
+#mini .row {
+  gap: 10px;
+}
+#mini [data-do="toggle"] svg {
+  width: 25px;
+  height: 25px;
+}
+#mini .row span {
+  font-weight: 600;
+}
+#mini .row small {
+  font-weight: 400;
+}
+.actions small {
+  font-size: 13px;
+  margin-top: 10px;
+  text-align: center;
+}
+.actions #update:empty {
+  display: none;
+}
+.version {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  font-size: 12px;
+  color: #59595f;
+  font-variant-numeric: tabular-nums;
+}
+.version a {
+  background: #f4f4f6;
+  padding: 6px 9px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #222227;
+  font:
+    600 12px ui-monospace,
+    monospace;
+}
+@media (max-height: 680px) {
+  #player .hero {
+    margin: 10px auto;
+  }
+  .controls,
+  #player .tools {
+    margin: 8px 0;
+  }
+  .timeline {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .controls button:active,
+  .timeline input:active::-webkit-slider-thumb {
+    transform: none;
+  }
+  .timeline input[type="range"],
+  .timeline input::-webkit-slider-thumb {
+    transition: none;
+  }
+}

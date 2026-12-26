@@ -23,19 +23,27 @@ const paths = {
   Artists: "M4 21v-2q0-5 8-5t8 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   Genres: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
   "Recently Added": "M12 2v14m-6-6 6 6 6-6M4 21h16",
-  Play: "M6 3v18l15-9z",
-  Pause: "M5 4h4v16H5zM15 4h4v16h-4z",
-  Next: "M4 5v14l12-7zM19 5v14",
-  Previous: "M20 5v14L8 12zM5 5v14",
+  Play: "M6 4.6Q6 2.6 7.8 3.6L20.4 10.8Q22.4 12 20.4 13.2L7.8 20.4Q6 21.4 6 19.4Z",
+  Pause:
+    "M4.8 4.5Q4.8 3.5 5.8 3.5H8.5Q9.5 3.5 9.5 4.5V19.5Q9.5 20.5 8.5 20.5H5.8Q4.8 20.5 4.8 19.5ZM14.5 4.5Q14.5 3.5 15.5 3.5H18.2Q19.2 3.5 19.2 4.5V19.5Q19.2 20.5 18.2 20.5H15.5Q14.5 20.5 14.5 19.5Z",
+  Next: "M2 5Q2 3.5 3.4 4.3L13.8 11Q15.3 12 13.8 13L3.4 19.7Q2 20.5 2 19ZM18 5Q18 4 19 4H20Q21 4 21 5V19Q21 20 20 20H19Q18 20 18 19Z",
+  Previous:
+    "M22 5Q22 3.5 20.6 4.3L10.2 11Q8.7 12 10.2 13L20.6 19.7Q22 20.5 22 19ZM6 5Q6 4 5 4H4Q3 4 3 5V19Q3 20 4 20H5Q6 20 6 19Z",
+  Back: "M15 5l-7 7 7 7",
+  Check: "M5 12l4 4L19 6",
   Collapse: "M3 8l9 9 9-9",
   Favourite: "M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12Z",
   Shuffle:
     "M3 5h3c6 0 6 14 12 14h3m-3-3 3 3-3 3M3 19h3q2 0 4-4M14 9q2-4 4-4h3m-3-3 3 3-3 3",
-  Repeat: "M3 10V6h17l-3-3m3 3-3 3M21 14v4H4l3 3m-3-3 3-3",
+  Repeat: "M3 11V9q0-4 4-4h13m-3-3 3 3-3 3M21 13v2q0 4-4 4H4m3-3-3 3 3 3",
 };
 const icon = (k, fill = false) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="' +
-  (k === "More" ? 3.4 : 1.75) +
+  (k === "More"
+    ? 3.4
+    : ["Play", "Pause", "Next", "Previous"].includes(k)
+      ? 1
+      : 1.85) +
   '" stroke-linejoin="round" stroke-linecap="round" fill="' +
   (fill || ["Play", "Pause", "Next", "Previous"].includes(k)
     ? "currentColor"

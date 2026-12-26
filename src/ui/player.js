@@ -3,9 +3,11 @@ import { desc } from "./library.js";
 const $ = (s) => document.querySelector(s);
 const audio = $("audio"),
   player = $("#player");
-const clock = (s) =>
-  Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-const back = () => btn("open", "Back to player", "‹ Now Playing");
+import { clock, transport, connectTransport, seek } from "./transport.js";
+connectTransport(player, audio);
+connectTransport($("#mini"), audio);
+const back = () =>
+  btn("open", "Back to player", icon("Back") + "Now Playing", 'class="inline"');
 export function controls(i, first, last) {
   return (
     btn("up" + i, "Move up", icon("Up"), first ? "disabled" : "") +
@@ -62,7 +64,7 @@ function timer(deadline) {
         btn(
           "sleep" + (m === -1 ? "End" : m),
           label,
-          "<span>" + label + "</span>" + (m === deadline ? "✓" : ""),
+          "<span>" + label + "</span>" + (m === deadline ? icon("Check") : ""),
           'class="row"',
         ),
       )
@@ -75,11 +77,19 @@ export function paint(engine) {
   const q = engine.queue,
     t = q.track;
   if (!t) return;
+  const focus = document.activeElement;
+  const restoreFocus = focus?.dataset?.do;
+  const container = focus?.closest?.("#mini, #player");
   const action = audio.paused ? "Play" : "Pause";
   $("#mini").innerHTML =
     btn("open", "Now Playing", cover(t) + desc(t), 'class="row"') +
     btn("toggle", action) +
     btn("next", "Next");
+  time();
+  if (container?.id === "mini" && restoreFocus)
+    container
+      .querySelector('[data-do="' + restoreFocus + '"]')
+      ?.focus({ preventScroll: true });
   if (!player.open) return;
   if (player.dataset.mode === "queue") {
     player.innerHTML = drawQueue(q);
@@ -106,32 +116,36 @@ export function paint(engine) {
       icon("Favourite", t.liked),
       'aria-pressed="' + !!t.liked + '"',
     ) +
-    '</div><input aria-label="Seek" type="range" min="0" step=".1"><div class="between"><small id="elapsed"></small><small id="remaining"></small></div><div class="controls">' +
-    btn(
-      "shuffle",
-      "Shuffle",
-      icon("Shuffle"),
-      'aria-pressed="' + q.shuffled + '"',
-    ) +
-    btn("prev", "Previous") +
-    btn("toggle", action, icon(action), 'class="primary"') +
-    btn("next", "Next") +
-    btn(
-      "repeat",
-      ["Repeat off", "Repeat all", "Repeat one"][q.repeat],
-      q.repeat === 2 ? "↻ 1" : icon("Repeat"),
-      'aria-pressed="' + !!q.repeat + '"',
-    ) +
-    '</div><div class="tools">' +
+    '</div><div class="timeline"><input aria-label="Playback position" type="range" min="0" step=".1"><div class="between"><small id="elapsed"></small><small id="remaining"></small></div></div>' +
+    transport(q, action) +
+    '<div class="tools">' +
     btn(
       "timer",
       "Sleep timer",
       icon("Timer") + sleepLabel(engine.deadline),
       'class="inline"',
     ) +
-    btn("queue", "Queue", icon("Queue") + "Queue", 'class="inline"') +
+    btn(
+      "queue",
+      "Queue",
+      icon("Queue") +
+        'Queue <span class="count">' +
+        (q.items.length - q.index - 1) +
+        "</span>",
+      'class="inline"',
+    ) +
     "</div>";
+  if (container === player && restoreFocus)
+    player
+      .querySelector('[data-do="' + restoreFocus + '"]')
+      ?.focus({ preventScroll: true });
   const rail = $("input[type=range]");
+  rail.onkeydown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    seek(audio, e.key === "ArrowLeft" ? -5 : 5);
+    time();
+  };
   rail.oninput = () => {
     rail.dataset.preview = "1";
     time();
@@ -148,16 +162,24 @@ export function paint(engine) {
 }
 function time() {
   const rail = $("input[type=range]");
-  if (!rail) return;
   const d = audio.duration,
-    pos = rail.dataset.preview ? Number(rail.value) : audio.currentTime;
-  rail.disabled = !Number.isFinite(d);
-  rail.max = Number.isFinite(d) ? d : 0;
+    valid = Number.isFinite(d) && d > 0;
+  const percent = (t) =>
+    valid ? Math.min(100, Math.max(0, (t * 100) / d)) + "%" : "0%";
+  $("#mini").style.setProperty("--played", percent(audio.currentTime));
+  if (!rail || !player.open) return;
+  const pos = rail.dataset.preview ? Number(rail.value) : audio.currentTime;
+  rail.style.setProperty("--played", percent(pos));
+  rail.disabled = !valid;
+  rail.max = valid ? d : 0;
   if (!rail.dataset.preview) rail.value = pos;
   $("#elapsed").textContent = clock(pos);
   $("#remaining").textContent = rail.disabled
     ? "–:––"
     : "−" + clock(Math.max(0, d - pos));
-  rail.setAttribute("aria-valuetext", clock(pos));
+  rail.setAttribute(
+    "aria-valuetext",
+    clock(pos) + (valid ? " of " + clock(d) : ""),
+  );
 }
 audio.ontimeupdate = audio.ondurationchange = time;

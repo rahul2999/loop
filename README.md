@@ -12,7 +12,16 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 4. Lock the phone before the song ends. Check whether the next track starts. Try your AirPods controls and check the Lock Screen.
 5. Open **•••** and check for “Loop is ready offline”. Switch to airplane mode, close Loop and reopen it from the icon. Try a track again.
 
+## Which version is running?
+
+Open **•••** in the header. The eight-character link opens the exact source commit. The time beside it is the commit time in UTC. Both are saved with the app and work offline, although opening the link requires a connection.
+
+To pick up an update, open Loop online and let the new version download. Close all Loop windows, then reopen the app. Your imported music stays in place.
+
 ## Player controls
+
+- Tap Previous or Next to change tracks. After three seconds, Previous restarts the current song. Hold either button to scan in five-second steps. Drag the timeline to preview a time and release to seek.
+- The number beside Queue counts upcoming entries. Repeat cycles through off, all and one. Active controls have a dot beneath the icon.
 
 - Open Songs, an album or a playlist and choose **Play** or **Shuffle**. Tap a track to start from that row.
 - Use **•••** on a song to play it next or add it to the end. In **Now Playing → Queue**, move, remove or clear upcoming entries. Manual queue edits end shuffle and preserve the displayed order.
@@ -55,6 +64,6 @@ cd loop
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Visit [localhost](http://localhost:8000/). No package installation or build is required. Use HTTPS for device testing. Bump the cache version in `sw.js` when changing cached files and close existing tabs to activate the update.
+Visit [localhost](http://localhost:8000/). No package installation or build is required. Use HTTPS for device testing. The source tree displays “Local development”. In a clean checkout, run `node scripts/build.mjs` to produce a stamped site in `dist/`. The Pages workflow runs tests and builds from the checked-out Git commit.
 
 [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)

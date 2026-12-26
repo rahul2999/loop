@@ -6,10 +6,24 @@ async function checkOffline() {
   try {
     const registration = await navigator.serviceWorker.ready;
     if (!registration.active) return;
-    const cache = await caches.open("loop-shell-4");
+    const update = document.getElementById("update");
+    const notify = () => {
+      if (registration.waiting)
+        update.textContent =
+          "Update ready. Close all Loop windows and reopen to switch versions.";
+    };
+    notify();
+    registration.addEventListener(
+      "updatefound",
+      () => registration.installing?.addEventListener("statechange", notify),
+      { once: true },
+    );
+    const cache = await caches.open("loop-shell-local");
     const required = [
       "index.html",
       "src/main.js",
+      "src/ui/transport.js",
+      "src/styles/player.css",
       "src/player/queue.js",
       "src/player/controller.js",
       "src/library/metadata.js",

@@ -8,11 +8,14 @@
 <link rel="icon" href="icon.png?v=4">
 <link rel="apple-touch-icon" href="icon.png?v=4">
 <link rel="stylesheet" href="src/styles/app.css">
+<link rel="stylesheet" href="src/styles/player.css">
 <body>
 <header><strong>Loop</strong><button id="menu" aria-label="Library options" disabled>•••</button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
-<dialog class="actions"><button id="add" disabled>Import files</button><button disabled id="browse">Open folder</button><button disabled id="export">Export JSON</button><button disabled id="restore">Load JSON</button><small id="offline" role="status">Checking offline availability…</small><button id="done">Close</button></dialog>
+<dialog class="actions"><button id="add" disabled>Import files</button><button disabled id="browse">Open folder</button><button disabled id="export">Export JSON</button><button disabled id="restore">Load JSON</button><small id="offline" role="status">Checking offline availability…</small><small id="update" role="status"></small>
+<div class="version">Local development</div>
+<button id="done">Close</button></dialog>
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">
 <div id="toast" role="status" ></div>

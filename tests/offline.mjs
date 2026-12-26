@@ -7,7 +7,8 @@ test("offline navigation and modules resolve from the installed cache", async ()
     assets = new Set(),
     cache = {
       addAll: async (paths) => {
-        for (const path of paths) {
+        for (const request of paths) {
+          const path = request.url.replace("https://example.org/loop/", "./");
           assert.ok(existsSync(path.split("?")[0]), path);
           assets.add(path);
         }
@@ -18,6 +19,8 @@ test("offline navigation and modules resolve from the installed cache", async ()
           : null,
     };
   vm.runInNewContext(readFileSync("sw.js", "utf8"), {
+    URL,
+    Request,
     self: {
       registration: { scope: "https://example.org/loop/" },
       addEventListener: (type, fn) => (handlers[type] = fn),
@@ -36,6 +39,8 @@ test("offline navigation and modules resolve from the installed cache", async ()
     ["cors", "src/player/controller.js"],
     ["cors", "src/player/queue.js"],
     ["cors", "src/ui/player.js"],
+    ["cors", "src/ui/transport.js"],
+    ["cors", "src/styles/player.css"],
     ["cors", "icon.png?v=4"],
     ["cors", "src/library/playlist.js"],
     ["cors", "src/offline.js"],
