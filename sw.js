@@ -1,4 +1,4 @@
-const name = "loop-shell-3";
+const name = "loop-shell-4";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -7,6 +7,7 @@ self.addEventListener("install", (e) =>
         c.addAll([
           "./",
           "./index.html",
+          "./src/ui/player.js",
           "./src/ui/icons.js",
           "./src/library/metadata.js",
           "./src/library/database.js",
@@ -15,7 +16,9 @@ self.addEventListener("install", (e) =>
           "./src/main.js",
           "./src/ui/library.js",
           "./manifest.webmanifest",
-          "./icon.png",
+          "./icon.png?v=4",
+          "./src/player/queue.js",
+          "./src/player/controller.js",
           "./src/offline.js",
         ]),
       ),

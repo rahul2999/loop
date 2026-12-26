@@ -1,4 +1,10 @@
 const paths = {
+  Timer: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
+  Up: "M6 15l6-6 6 6",
+  Down: "M6 9l6 6 6-6",
+  Remove: "M6 6l12 12M6 18 18 6",
+  Edit: "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
+  Plus: "M5 12h14M12 5v14",
   Mark: "M12 12C8 5 2 5 2 12S8 19 12 12 22 5 22 12 16 19 12 12Z",
   Folder: "M2 7V5q0-1 1-1h6l2 2h9q2 0 2 2v10q0 2-2 2H4q-2 0-2-2ZM2 9h20",
   More: "M5 12h.3m6.5 0h.3m6.5 0h.3",

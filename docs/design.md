@@ -16,7 +16,7 @@ Library, Playlists and Search are the only tabs, in that order. Each retains its
 
 ## Visual system
 
-Use these starting values in CSS pixels at a 390 px viewport. Scale type with user preferences. The phone frame, system status bar and home indicator belong to the device.
+The app icon uses a graphite infinity mark on a pearl-white field. Keep this silhouette legible at small sizes. Use these starting values in CSS pixels at a 390 px viewport. Scale type with user preferences. The phone frame, system status bar and home indicator belong to the device.
 
 | Element | Specification |
 | --- | --- |

@@ -386,3 +386,100 @@ button:active {
     transform: none !important;
   }
 }
+
+#toast {
+  position: fixed;
+  bottom: calc(155px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #161619;
+  color: white;
+  border-radius: 24px;
+  font-size: 14px;
+  padding: 12px 18px;
+  width: max-content;
+  max-width: 90%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  overflow-wrap: anywhere;
+}
+#toast.visible {
+  opacity: 1;
+}
+.inline,
+.bar button,
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  margin: 0;
+}
+.inline svg,
+.bar svg {
+  margin: 0;
+  width: 19px;
+  height: 19px;
+}
+.bar,
+.tools {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+.bar button {
+  background: #f3f3f6;
+  border-radius: 14px;
+  flex: 1;
+}
+.bar button:first-child {
+  background: #141416;
+  color: white;
+}
+.tools {
+  justify-content: space-evenly;
+  margin: 24px auto 0;
+  max-width: 320px;
+}
+.tools button {
+  margin: auto;
+}
+.editable {
+  gap: 0;
+  border-bottom: 1px solid #f1f1f3;
+}
+.editable svg {
+  width: 18px;
+  height: 18px;
+}
+.editable .cover {
+  width: 38px;
+}
+.editable .row {
+  font-size: 15px;
+  gap: 8px;
+}
+.danger {
+  color: #b22626;
+  margin-top: 24px;
+}
+h1,
+h2,
+.actions button,
+.row {
+  overflow-wrap: anywhere;
+}
+#elapsed,
+#remaining {
+  font-variant-numeric: tabular-nums;
+}
+#player .group button {
+  display: flex;
+  align-items: center;
+}
+#player .group button span {
+  flex: 1;
+}

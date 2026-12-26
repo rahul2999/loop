@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## Preview updates
+
+- Added a light app icon, editable Up Next queue, Play and Shuffle actions, playlist editing, sleep timer and paused playback restoration.
 
 - Documented the Loop interface, offline library design and iPhone playback test plan.
 

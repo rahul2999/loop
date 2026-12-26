@@ -1,3 +1,5 @@
+import { createPlayer } from "./player/controller.js";
+import { paint as draw, controls } from "./ui/player.js";
 import { renderLibrary, groups, view, categories, desc } from "./ui/library.js";
 import { icon, esc, cover, btn } from "./ui/icons.js";
 import { metadata } from "./library/metadata.js";
@@ -11,17 +13,11 @@ const $ = (s) => document.querySelector(s),
 const notice = (s) => ($("#notice").textContent = s);
 let db,
   tracks = [],
-  queue = [],
-  current,
   tab = "Library",
   section = "",
   group = "",
-  repeat = 0,
-  shuffle = false,
   historyIds = [],
-  future = [],
-  lists = {},
-  loading = 0;
+  lists = {};
 function save() {
   write([
     ["state", 0, { lists, historyIds, favourites: [...favourites] }],
@@ -42,6 +38,7 @@ requestDB.onsuccess = async () => {
       hydrate({ ...t, liked: favourites.has(t.id) }),
     );
     render();
+    engine.restore(find);
     for (const b of document.querySelectorAll("header button,.actions button"))
       b.disabled = false;
   };
@@ -89,138 +86,33 @@ const find = (id) => tracks.find((t) => t.id === id);
 function render() {
   renderLibrary({ tracks, find, lists, tab, section, group, historyIds });
 }
-const session = navigator.mediaSession;
-const toggle = () => (audio.paused ? resume() : audio.pause());
-function resume() {
-  audio.play().catch((e) => {
-    if (e.name !== "AbortError") {
-      player.close();
-      notice("Could not play this file. Try another track or tap Play.");
-    }
-  });
-}
-async function play(t) {
-  if (!t) return;
-  const token = ++loading;
-  const file = sources.get(t.id) || (await read("audio", t.id));
-  if (token !== loading) return;
-  if (!file) {
-    notice("Missing audio. Import the file again.");
-    return;
-  }
-  current = t;
-  URL.revokeObjectURL(audio.src);
-  audio.src = URL.createObjectURL(file);
-  resume();
-  paint();
-  if (session && window.MediaMetadata)
-    session.metadata = new MediaMetadata({
-      title: t.title,
-      artist: t.artist,
-      album: t.album,
-      artwork: t.art ? [{ src: t.art, type: t.picture.type }] : [],
-    });
-}
-function step(delta) {
-  const i = queue.indexOf(current);
-  if (delta < 0 && (audio.currentTime > 3 || i === 0)) {
-    audio.currentTime = 0;
-    return;
-  }
-  const next = queue[i + delta] || (repeat === 1 ? queue[0] : null);
-  if (next) play(next);
-  else {
-    audio.pause();
-    audio.currentTime = 0;
-  }
-}
-audio.onended = () => (repeat === 2 ? resume() : step(1));
-audio.onplaying = () => {
-  historyIds = [
-    current.id,
-    ...historyIds.filter((id) => id !== current.id),
-  ].slice(0, 20);
-  save();
-  if (tab === "Library" && !section) render();
-};
-audio.onpause = audio.onplay = paint;
+
+const engine = createPlayer({
+  audio,
+  sources,
+  onChange: paint,
+  onError: (message) => {
+    player.close();
+    notice(message);
+  },
+  onPlay: (t) => {
+    historyIds = [t.id, ...historyIds.filter((id) => id !== t.id)].slice(0, 20);
+    save();
+    if (tab === "Library" && !section) render();
+  },
+});
+const q = engine.queue;
 function paint() {
-  if (!current) return;
-  const t = current,
-    action = audio.paused ? "Play" : "Pause";
-  $("#mini").innerHTML =
-    btn("open", "Now Playing", cover(t) + desc(t), 'class="row"') +
-    btn("toggle", action) +
-    btn("next", "Next");
-  if (session) session.playbackState = audio.paused ? "paused" : "playing";
-  if (!player.open || player.dataset.mode !== "playing") return;
-  player.innerHTML =
-    '<div class="top">' +
-    btn("close", "Collapse") +
-    "<b>Now Playing</b>" +
-    btn("options", "Song options", icon("More")) +
-    "</div>" +
-    cover(t, "hero") +
-    '<div class="between"><div class="info">' +
-    desc(t) +
-    "</div>" +
-    btn(
-      "heart",
-      "Favourite",
-      icon("Favourite", t.liked),
-      'aria-pressed="' + !!t.liked + '"',
-    ) +
-    '</div><input aria-label="Seek" type="range" min="0" step=".1"><div class="between"><small id="elapsed"></small><small id="remaining"></small></div><div class="controls">' +
-    btn(
-      "shuffle",
-      "Shuffle",
-      icon("Shuffle"),
-      'aria-pressed="' + shuffle + '"',
-    ) +
-    btn("prev", "Previous") +
-    btn("toggle", action, icon(action), 'class="primary"') +
-    btn("next", "Next") +
-    btn(
-      "repeat",
-      "Repeat",
-      repeat === 2 ? "↻ 1" : icon("Repeat"),
-      'aria-pressed="' + !!repeat + '"',
-    ) +
-    "</div><center>" +
-    btn("queue", "Queue", icon("Queue") + "Queue") +
-    "</center>";
-  const rail = $("input[type=range]");
-  rail.oninput = () => {
-    audio.currentTime = Number(rail.value);
-  };
-  time();
+  draw(engine);
 }
-const clock = (s) =>
-  Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-function time() {
-  const rail = $("input[type=range]");
-  if (!rail) return;
-  const d = audio.duration,
-    pos = audio.currentTime;
-  rail.disabled = !Number.isFinite(d);
-  rail.max = d || 0;
-  rail.value = pos;
-  $("#elapsed").textContent = clock(pos);
-  $("#remaining").textContent = d ? "−" + clock(Math.max(0, d - pos)) : "–:––";
+let toastTimer;
+function toast(message) {
+  const box = $("#toast");
+  box.textContent = message;
+  box.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove("visible"), 2100);
 }
-audio.ontimeupdate = audio.ondurationchange = time;
-if (session)
-  for (const [key, fn] of Object.entries({
-    play: resume,
-    pause: () => audio.pause(),
-    nexttrack: () => step(1),
-    previoustrack: () => step(-1),
-    seekto: (e) => (audio.currentTime = e.seekTime),
-  })) {
-    try {
-      session.setActionHandler(key, fn);
-    } catch {}
-  }
 const folder = $("#folder");
 $("#browse").hidden = !("webkitdirectory" in folder);
 $("#browse").onclick = () => db && folder.click();
@@ -250,6 +142,7 @@ folder.onchange = async () => {
     }
   }
   $("#browse").disabled = false;
+  engine.restore(find);
   notice(
     files.length -
       failed +
@@ -352,29 +245,31 @@ document.onclick = (e) => {
     render();
     return;
   }
+
   if (a.startsWith("song") || a.startsWith("recent")) {
-    queue = a.startsWith("song")
-      ? [...view]
-      : historyIds.map(find).filter(Boolean);
-    shuffle = false;
-    play(queue[i]);
+    engine.start(
+      a.startsWith("song") ? view : historyIds.map(find).filter(Boolean),
+      i,
+    );
     return;
   }
   if (a.startsWith("more") || a === "options") {
-    selected = a === "options" ? current : view[i];
+    selected = a === "options" ? q.track : view[i];
+    const option = (action, title) => btn(action, title, title, 'class="row"');
     show(
       "options",
       btn("close", "Close", "‹ Close") +
         "<h2>" +
         esc(selected.title) +
-        "</h2>" +
-        btn(
+        '</h2><div class="group">' +
+        option(
           "like",
-          "Favourite",
           selected.liked ? "Remove from Favourites" : "Add to Favourites",
-          'class="row"',
         ) +
-        "<h2>Add to playlist</h2>" +
+        (q.track
+          ? option("insert", "Play Next") + option("append", "Add to Queue")
+          : "") +
+        "</div><h2>Add to playlist</h2>" +
         Object.keys(lists)
           .map((k, j) =>
             btn("list" + j, "Add to playlist", esc(k), 'class="row"'),
@@ -390,16 +285,47 @@ document.onclick = (e) => {
       lists[k].push(selected.id);
       save();
       render();
-    }
+      toast("Added to " + k);
+    } else if (k) toast("Already in " + k);
     player.close();
     return;
   }
   if (a.startsWith("jump")) {
-    play(queue[i]);
+    q.index = i;
+    engine.load();
     show("playing");
     return;
   }
+  if (a.startsWith("sleep")) {
+    engine.sleep(a === "sleepEnd" ? -1 : i);
+    show("playing");
+    return;
+  }
+  const edit = a.match(/^(up|down|remove)\d+$/)?.[1];
+  if (edit) {
+    if (player.dataset.mode === "edit") {
+      const ids = lists[group];
+      if (edit === "remove") ids.splice(i, 1);
+      else {
+        const other = i + (edit === "up" ? -1 : 1);
+        if (other < 0 || other >= ids.length) return;
+        [ids[other], ids[i]] = [ids[i], ids[other]];
+      }
+      save();
+      render();
+      editPlaylist();
+    } else {
+      q.edit(edit, i);
+      engine.save();
+      paint();
+    }
+    return;
+  }
   switch (a) {
+    case "all":
+    case "random":
+      engine.start(view, 0, a === "random");
+      break;
     case "browse":
       $("#browse").click();
       break;
@@ -408,6 +334,33 @@ document.onclick = (e) => {
       break;
     case "new":
       createList();
+      break;
+    case "edit":
+      editPlaylist();
+      break;
+    case "rename": {
+      const name = prompt("Rename playlist", group)?.trim();
+      if (!name || name === group) return;
+      if (name in lists || name === "Favourites") {
+        alert("Choose a different playlist name.");
+        return;
+      }
+      lists[name] = lists[group];
+      delete lists[group];
+      group = name;
+      save();
+      render();
+      editPlaylist();
+      break;
+    }
+    case "deletePlaylist":
+      if (confirm("Delete “" + group + "”? Your music will stay in Library.")) {
+        delete lists[group];
+        group = section = "";
+        player.close();
+        save();
+        render();
+      }
       break;
     case "like":
       like(selected);
@@ -420,59 +373,81 @@ document.onclick = (e) => {
       player.close();
       break;
     case "toggle":
-      toggle();
+      engine.toggle();
       break;
     case "prev":
-      step(-1);
+      engine.step(-1);
       break;
     case "next":
-      step(1);
+      engine.step(1);
       break;
     case "heart":
-      like(current);
+      like(q.track);
       break;
     case "repeat":
-      repeat = (repeat + 1) % 3;
+      q.repeat = (q.repeat + 1) % 3;
+      engine.save();
       paint();
       break;
-    case "shuffle": {
-      const start = queue.indexOf(current) + 1;
-      if (!shuffle) {
-        future = queue.slice(start);
-        for (let j = queue.length - 1; j > start; j--) {
-          const k = start + Math.floor(Math.random() * (j - start + 1));
-          [queue[j], queue[k]] = [queue[k], queue[j]];
-        }
-      } else
-        queue.splice(
-          start,
-          Infinity,
-          ...future.filter((t) => queue.slice(start).includes(t)),
-          ...queue.slice(start).filter((t) => !future.includes(t)),
-        );
-      shuffle = !shuffle;
+    case "shuffle":
+      q.toggleShuffle();
+      engine.save();
       paint();
       break;
-    }
     case "queue":
-      show(
-        "queue",
-        btn("open", "Now Playing", "‹ Now Playing") +
-          "<h2>Queue</h2>" +
-          queue
-            .map((t, j) =>
-              btn(
-                "jump" + j,
-                "Play track",
-                (t === current ? "▶ " : "") + esc(t.title),
-                'class="row"',
-              ),
-            )
-            .join(""),
-      );
+      show("queue");
+      break;
+    case "timer":
+      show("timer");
+      break;
+    case "insert":
+    case "append":
+      q.edit(a === "insert" ? "next" : "end", 0, selected);
+      engine.save();
+      player.close();
+      toast(a === "insert" ? "Playing next" : "Added to queue");
+      break;
+    case "clear":
+      q.edit("clear");
+      engine.save();
+      paint();
       break;
   }
 };
+function editPlaylist() {
+  const ids = lists[group];
+  const scroll = player.open ? player.scrollTop : 0;
+  show(
+    "edit",
+    '<div class="top">' +
+      btn("close", "Done", "Done") +
+      btn("rename", "Rename", "Rename") +
+      "</div><h1>" +
+      esc(group) +
+      "</h1>" +
+      ids
+        .map((id, i) => {
+          const t = find(id);
+          return (
+            '<div class="between editable"><div class="row">' +
+            (t
+              ? desc(t)
+              : "<span>Unavailable<small>Reconnect folder</small></span>") +
+            "</div>" +
+            controls(i, i === 0, i === ids.length - 1) +
+            "</div>"
+          );
+        })
+        .join("") +
+      btn(
+        "deletePlaylist",
+        "Delete playlist",
+        "Delete playlist",
+        'class="danger"',
+      ),
+  );
+  player.scrollTop = scroll;
+}
 if ("serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")

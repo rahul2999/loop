@@ -12,6 +12,14 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 4. Lock the phone before the song ends. Check whether the next track starts. Try your AirPods controls and check the Lock Screen.
 5. Open **•••** and check for “Loop is ready offline”. Switch to airplane mode, close Loop and reopen it from the icon. Try a track again.
 
+## Player controls
+
+- Open Songs, an album or a playlist and choose **Play** or **Shuffle**. Tap a track to start from that row.
+- Use **•••** on a song to play it next or add it to the end. In **Now Playing → Queue**, move, remove or clear upcoming entries. Manual queue edits end shuffle and preserve the displayed order.
+- Tap **Sleep** in Now Playing to stop after the current song or choose 15, 30, 45 or 60 minutes. Timed stops can be delayed when iOS suspends the page. Closing Loop cancels the timer.
+- Open a custom playlist and tap **Edit playlist** to rename, reorder, remove tracks or delete the list. Library files stay intact.
+- Loop periodically saves your queue and position locally. Reopening loads the last available track paused. Reopen its folder if needed. Unavailable queue entries are skipped.
+
 ## Choose how to store music
 
 | Option | What happens when Loop reopens |

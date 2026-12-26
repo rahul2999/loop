@@ -8,7 +8,7 @@ test("offline navigation and modules resolve from the installed cache", async ()
     cache = {
       addAll: async (paths) => {
         for (const path of paths) {
-          assert.ok(existsSync(path), path);
+          assert.ok(existsSync(path.split("?")[0]), path);
           assets.add(path);
         }
       },
@@ -33,6 +33,10 @@ test("offline navigation and modules resolve from the installed cache", async ()
   for (const [mode, path] of [
     ["navigate", "?source=home"],
     ["cors", "src/main.js"],
+    ["cors", "src/player/controller.js"],
+    ["cors", "src/player/queue.js"],
+    ["cors", "src/ui/player.js"],
+    ["cors", "icon.png?v=4"],
     ["cors", "src/library/playlist.js"],
     ["cors", "src/offline.js"],
   ]) {

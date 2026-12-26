@@ -6,15 +6,18 @@ async function checkOffline() {
   try {
     const registration = await navigator.serviceWorker.ready;
     if (!registration.active) return;
-    const cache = await caches.open("loop-shell-3");
+    const cache = await caches.open("loop-shell-4");
     const required = [
       "index.html",
       "src/main.js",
+      "src/player/queue.js",
+      "src/player/controller.js",
       "src/library/metadata.js",
       "src/library/database.js",
       "src/library/playlist.js",
       "src/styles/app.css",
       "src/ui/library.js",
+      "src/ui/player.js",
       "src/ui/icons.js",
       "src/offline.js",
     ];

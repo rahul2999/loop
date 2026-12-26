@@ -106,8 +106,12 @@ function renderLibrary({
       ? ["Favourites", ...Object.keys(lists)]
       : [...new Set(tracks.map((t) => t[key]))].sort();
     if (pl)
-      main.innerHTML +=
-        '<button class="pill" data-do="new">+ New playlist</button>';
+      main.innerHTML += btn(
+        "new",
+        "New playlist",
+        icon("Plus") + "New playlist",
+        'class="inline"',
+      );
     main.innerHTML += groups
       .map((g, i) => {
         const items = pl
@@ -141,6 +145,19 @@ function renderLibrary({
           ? b.added - a.added
           : a.title.localeCompare(b.title),
       );
+  if (view.length)
+    main.innerHTML +=
+      '<div class="bar">' +
+      btn("all", "Play all", icon("Play") + "Play") +
+      btn("random", "Shuffle all", icon("Shuffle") + "Shuffle") +
+      "</div>";
+  if (tab === "Playlists" && group !== "Favourites")
+    main.innerHTML += btn(
+      "edit",
+      "Edit playlist",
+      icon("Edit") + "Edit playlist",
+      'class="inline"',
+    );
   main.innerHTML +=
     view.map(song).join("") ||
     "<p>Use the heart or song options to add tracks.</p>";
