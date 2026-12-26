@@ -1,6 +1,6 @@
-# Loop · Pure
+# Loop
 
-Pure is the light, monochrome interface for Loop, an offline-first iPhone web app. The main design test is simple. Can someone start an album, put their phone away, then find the next song without losing their place?
+Loop is an offline-first iPhone web app with a light, monochrome interface. This specification describes the target experience. See the [release notes](../CHANGELOG.md) for implemented features. The main design test is simple. Can someone start an album, put their phone away, then find the next song without losing their place?
 
 ## Screen structure
 
@@ -74,7 +74,7 @@ Search filters local titles, artists, albums and playlists as the listener types
 
 Use a single long-lived HTML audio element outside the view lifecycle. Route on-screen commands and supported Media Session actions through one queue controller. Publish metadata and valid position updates on track changes and seeks. Guard each action registration independently. Restore the last track and position paused after a cold launch.
 
-Use the Files picker for explicit imports. Store audio in OPFS and stable IDs, tags, playlist order, favourites and history in IndexedDB. Stage each copy before publishing its record. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
+Use the Files picker for explicit imports. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
 
 Browser storage can be evicted. Show estimated usage when available and explain that clearing site data can remove the library. Avoid promising automatic folder sync. Render imported tags as text and ignore external artwork URLs.
 
