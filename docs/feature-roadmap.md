@@ -1,10 +1,10 @@
 # Roadmap
 
-All milestones are planned. See the [Pure specification](design.md).
+The first build is ready for device testing. See the [Loop specification](design.md).
 
 ## 1. Prove playback on iPhone
 
-Build a minimal HTTPS install with a file picker, local storage and one persistent audio element. Test three short, distinct, rights-cleared recordings. Run each case in Safari and from the Home Screen. Record device model, OS version, build, mode, expected result and actual result. All cases are currently untested.
+Follow the [installation steps](../README.md) and import a small test library. Test three short, distinct, rights-cleared recordings. Run each case in Safari and from the Home Screen. Record device model, OS version, build, mode, expected result and actual result. All cases are currently untested.
 
 | Test | What to observe |
 | --- | --- |
@@ -17,7 +17,7 @@ Build a minimal HTTPS install with a file picker, local storage and one persiste
 
 If a transition fails, record the last successful event, preserve the queue and offer resume on return. Publish observed limitations with the tested versions.
 
-## 2. Build the Pure interface
+## 2. Build the Loop interface
 
 Implement the library, mini-player and expanded player first. Add playlist editing, favourites and search. Check the design at narrow widths, large type and with VoiceOver.
 

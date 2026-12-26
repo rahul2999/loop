@@ -2,4 +2,6 @@
 
 ## Unreleased
 
-- Documented the Pure interface, offline library design and iPhone playback test plan.
+- Documented the Loop interface, offline library design and iPhone playback test plan.
+
+- Added local imports, library browsing, search, favourites, playlist creation, queue selection, shuffle, repeat, Media Session handlers and an offline app shell.
