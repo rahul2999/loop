@@ -204,14 +204,6 @@ input:focus-visible {
 #mini .row small {
   font-weight: 400;
 }
-.actions small {
-  font-size: 13px;
-  margin-top: 10px;
-  text-align: center;
-}
-.actions #update:empty {
-  display: none;
-}
 .version {
   display: flex;
   justify-content: center;

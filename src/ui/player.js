@@ -1,11 +1,12 @@
 import { icon, esc, cover, btn } from "./icons.js";
 import { desc } from "./library.js";
 const $ = (s) => document.querySelector(s);
-const audio = $("audio"),
-  player = $("#player");
+let audio = $("audio");
+const player = $("#player");
+import { prefs } from "../settings.js";
 import { clock, transport, connectTransport, seek } from "./transport.js";
-connectTransport(player, audio);
-connectTransport($("#mini"), audio);
+connectTransport(player, () => audio);
+connectTransport($("#mini"), () => audio);
 const back = () =>
   btn("open", "Back to player", icon("Back") + "Now Playing", 'class="inline"');
 export function controls(i, first, last) {
@@ -74,9 +75,13 @@ function timer(deadline) {
   );
 }
 export function paint(engine) {
+  audio = engine.audio;
   const q = engine.queue,
     t = q.track;
-  if (!t) return;
+  if (!t) {
+    $("#mini").replaceChildren();
+    return;
+  }
   const focus = document.activeElement;
   const restoreFocus = focus?.dataset?.do;
   const container = focus?.closest?.("#mini, #player");
@@ -135,15 +140,16 @@ export function paint(engine) {
       'class="inline"',
     ) +
     "</div>";
+  tint();
   if (container === player && restoreFocus)
     player
       .querySelector('[data-do="' + restoreFocus + '"]')
       ?.focus({ preventScroll: true });
-  const rail = $("input[type=range]");
+  const rail = $(".timeline input");
   rail.onkeydown = (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    seek(audio, e.key === "ArrowLeft" ? -5 : 5);
+    seek(audio, e.key === "ArrowLeft" ? -prefs.interval : prefs.interval);
     time();
   };
   rail.oninput = () => {
@@ -160,8 +166,8 @@ export function paint(engine) {
   };
   time();
 }
-function time() {
-  const rail = $("input[type=range]");
+export function time() {
+  const rail = $(".timeline input");
   const d = audio.duration,
     valid = Number.isFinite(d) && d > 0;
   const percent = (t) =>
@@ -182,4 +188,24 @@ function time() {
     clock(pos) + (valid ? " of " + clock(d) : ""),
   );
 }
-audio.ontimeupdate = audio.ondurationchange = time;
+
+function tint() {
+  player.style.removeProperty("--tint");
+  const image = player.querySelector(".hero img");
+  if (!prefs.tint || !image) return;
+  image.onload = () => {
+    if (!image.isConnected) return;
+    try {
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.drawImage(image, 0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      player.style.setProperty(
+        "--tint",
+        "color-mix(in srgb, rgb(" +
+          [r, g, b].join(",") +
+          ") 14%, var(--paper))",
+      );
+    } catch {}
+  };
+  if (image.complete) image.onload();
+}

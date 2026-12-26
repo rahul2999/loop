@@ -2,6 +2,10 @@
 
 ## Preview updates
 
+- Added settings for appearance, playback, sound, controls, storage and history, plus floating navigation and a separate mini-player.
+- Added full library JSON backup and restore alongside compact playlist exports.
+- Expanded file handling, including MP4 tags and PCM AIFF conversion. Playback still depends on the device and codec.
+
 - Added the running commit and UTC timestamp to the menu, with per-commit offline assets.
 - Refined transport buttons, seeking, queue count, repeat indicators and mini-player progress.
 

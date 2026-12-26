@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { existsSync } from "node:fs";
+
+// This test uses an isolated browser profile and a synthetic, silent WAV.
+// The production build contains neither the harness nor the test files.
+const chrome = process.env.CHROME_BIN || "/usr/bin/google-chrome";
+test("mobile settings, local import, playback and offline readiness", {
+  skip: !existsSync(chrome),
+  timeout: 50000,
+}, async (t) => {
+  const profile = await mkdtemp(join(tmpdir(), "loop-smoke-"));
+  let finish;
+  const result = new Promise((resolve) => (finish = resolve));
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url, "http://localhost").pathname;
+    if (path === "/result" && req.method === "POST") {
+      let message = "";
+      for await (const chunk of req) message += chunk;
+      res.end();
+      finish(message);
+      return;
+    }
+    try {
+      const name = path === "/" ? "index.html" : path.slice(1);
+      if (
+        !/^(src\/[\w/.-]+|index.html|sw.js|manifest.webmanifest|icon.png)$/.test(
+          name,
+        ) ||
+        name.includes("..")
+      )
+        throw Error();
+      const file = await readFile(name);
+      res.setHeader(
+        "Content-Type",
+        name.endsWith(".js")
+          ? "text/javascript"
+          : name.endsWith(".css")
+            ? "text/css"
+            : name.endsWith(".png")
+              ? "image/png"
+              : "text/html",
+      );
+      res.end(
+        path === "/"
+          ? String(file).replace(
+              "</body>",
+              '<script type="module">(' +
+                exercise.toString() +
+                ")()</script></body>",
+            )
+          : file,
+      );
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const child = spawn(
+    chrome,
+    [
+      "--headless",
+      "--disable-gpu",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--autoplay-policy=no-user-gesture-required",
+      "--user-data-dir=" + profile,
+      "http://127.0.0.1:" + server.address().port + "/",
+    ],
+    { stdio: "ignore" },
+  );
+  child.on("exit", (code) => finish("Chrome exited " + code));
+  child.on("error", (e) => finish(e.message));
+  const timeout = setTimeout(() => finish("No browser result"), 40000);
+  t.after(async () => {
+    clearTimeout(timeout);
+    if (child.exitCode === null) {
+      const closed = once(child, "exit");
+      child.kill();
+      await closed;
+    }
+    server.closeAllConnections();
+    server.close();
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  });
+  assert.equal(await result, "pass");
+});
+
+async function exercise() {
+  const $ = (s) => document.querySelector(s);
+  const wait = async (check, label) => {
+    for (let i = 0; i < 200; i++) {
+      if (check()) return;
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    throw Error(label + " failed. " + $("#notice").textContent);
+  };
+  const click = (s) => $(s).click();
+  try {
+    await wait(() => !$("#menu").disabled, "Startup");
+    click("#menu");
+    click('[data-section="0"]');
+    const theme = $("[data-key=theme]");
+    theme.value = "2";
+    theme.dispatchEvent(new Event("change", { bubbles: true }));
+    if (!document.documentElement.classList.contains("dark"))
+      throw Error("Theme");
+    click("#return");
+    click('[data-section="5"]');
+    if (!$("#full").getClientRects().length)
+      throw Error("Backup control hidden");
+    click("#done");
+    const b = new DataView(new ArrayBuffer(80044));
+    b.setUint32(0, 0x52494646);
+    b.setUint32(4, 80036, true);
+    b.setUint32(8, 0x57415645);
+    b.setUint32(12, 0x666d7420);
+    b.setUint32(16, 16, true);
+    b.setUint16(20, 1, true);
+    b.setUint16(22, 1, true);
+    b.setUint32(24, 8000, true);
+    b.setUint32(28, 16000, true);
+    b.setUint16(32, 2, true);
+    b.setUint16(34, 16, true);
+    b.setUint32(36, 0x64617461);
+    b.setUint32(40, 80000, true);
+    const input = new DataTransfer();
+    input.items.add(new File([b], "silence.wav", { type: "audio/wav" }));
+    $("#files").files = input.files;
+    $("#files").dispatchEvent(new Event("change"));
+    await wait(() => $("[data-do=Songs]"), "Import");
+    click("[data-do=Songs]");
+    click("[data-do=song0]");
+    await wait(
+      () => !$("audio").paused && $("audio").currentTime > 0,
+      "Audio playback",
+    );
+    click("[data-do=open]");
+    await wait(
+      () => $(".timeline input") && !$(".timeline input").disabled,
+      "Timeline",
+    );
+    click("[data-do=close]");
+    click("[data-do=Search]");
+    if (!$("input[type=search]") || $("audio").paused)
+      throw Error("Tab transition");
+    await wait(
+      () => $("#offline").textContent.includes("ready offline"),
+      "Offline setup",
+    );
+    await fetch("/result", { method: "POST", body: "pass" });
+  } catch (e) {
+    await fetch("/result", { method: "POST", body: e.stack || String(e) });
+  }
+}

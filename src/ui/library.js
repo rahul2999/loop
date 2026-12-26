@@ -1,3 +1,4 @@
+import { compare } from "../settings.js";
 import { icon, esc, btn, cover } from "./icons.js";
 const $ = (s) => document.querySelector(s);
 let query = "",
@@ -24,9 +25,12 @@ function renderLibrary({
   group,
   historyIds,
 }) {
-  $("nav").innerHTML = ["Library", "Playlists", "Search"]
-    .map((k) => btn(k, k, icon(k) + k, 'aria-current="' + (tab === k) + '"'))
-    .join("");
+  if (!$("nav").children.length)
+    $("nav").innerHTML = ["Library", "Playlists", "Search"]
+      .map((k) => btn(k, k, icon(k) + k, 'aria-current="' + (tab === k) + '"'))
+      .join("");
+  for (const button of $("nav").children)
+    button.setAttribute("aria-current", String(button.dataset.do === tab));
   const main = $("main");
   main.innerHTML =
     (section ? btn("back", "Back", "‹ Back") : "") +
@@ -141,9 +145,7 @@ function renderLibrary({
         ? tracks.filter((t) => t.liked)
         : lists[group].map(find).filter(Boolean)
     : [...tracks].sort((a, b) =>
-        section === "Recently Added"
-          ? b.added - a.added
-          : a.title.localeCompare(b.title),
+        section === "Recently Added" ? b.added - a.added : compare(a, b),
       );
   if (view.length)
     main.innerHTML +=

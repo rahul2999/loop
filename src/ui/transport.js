@@ -1,3 +1,4 @@
+import { prefs } from "../settings.js";
 import { btn, icon } from "./icons.js";
 
 export function clock(seconds) {
@@ -52,7 +53,7 @@ export function seek(audio, delta) {
 
 // A short press follows the regular click handler. After scanning, consume
 // only the click produced by that same gesture.
-export function connectTransport(root, audio) {
+export function connectTransport(root, getAudio) {
   let hold, interval, suppress, target, pointer, source;
   const stop = () => {
     clearTimeout(hold);
@@ -60,6 +61,7 @@ export function connectTransport(root, audio) {
     target = null;
   };
   root.addEventListener("pointerdown", (e) => {
+    const audio = typeof getAudio === "function" ? getAudio() : getAudio;
     if (e.button !== 0 || !e.isPrimary) return;
     stop();
     suppress = null;
@@ -75,7 +77,10 @@ export function connectTransport(root, audio) {
         return;
       }
       suppress = button;
-      seek(audio, button.dataset.do === "next" ? 5 : -5);
+      seek(
+        audio,
+        button.dataset.do === "next" ? prefs.interval : -prefs.interval,
+      );
     };
     hold = setTimeout(() => {
       scan();

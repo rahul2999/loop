@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { archive, unpack, playbackSnapshot } from "../src/library/backup.js";
+import { defaults } from "../src/settings.js";
+
+const state = {
+  version: 1,
+  settings: defaults,
+  historyIds: ["folder:🎵/intro.mp3"],
+  favourites: ["b"],
+  playlists: [{ name: "Mix", tracks: ["b"] }],
+  queue: { ids: ["b"], position: 14, index: 0, order: [0], repeat: 2 },
+};
+const songs = [state.historyIds[0], "b"].map((id, i) => ({
+  id,
+  title: '音楽 "Part ' + i + '"',
+  artist: "A",
+  album: "Test",
+  genre: "Fiction",
+  added: i,
+}));
+const files = new Map(
+  songs.map(({ id }, i) => [
+    id,
+    new File([new Uint8Array(500001 + i).fill(171)], i + ".mp3", {
+      type: "audio/mpeg",
+      lastModified: 120,
+    }),
+  ]),
+);
+async function backup(items) {
+  const parts = [];
+  for await (const part of archive(state, items, (t) => files.get(t.id)))
+    parts.push(part);
+  return new Blob(parts);
+}
+test("full library is valid JSON and restores identical file bytes, tags and references", async () => {
+  const blob = await backup(songs);
+  assert.equal(JSON.parse(await blob.text()).songs.length, 2);
+  const seen = [];
+  const data = await unpack(blob, async (t, f) => {
+    seen.push(t.id);
+    const original = files.get(t.id);
+    assert.deepEqual(t, { ...songs[seen.length - 1], size: original.size });
+    assert.deepEqual(await f.arrayBuffer(), await original.arrayBuffer());
+    assert.equal(f.lastModified, 120);
+  });
+  assert.deepEqual(
+    seen,
+    songs.map((t) => t.id),
+  );
+  assert.deepEqual(data, { ...state, count: 2 });
+  assert.deepEqual(playbackSnapshot(data.queue), state.queue);
+});
+test("archives support empty libraries and reject truncation and invalid queue state", async () => {
+  const empty = await backup([]);
+  assert.equal((await unpack(empty, assert.fail)).count, 0);
+  const blob = await backup(songs);
+  await assert.rejects(unpack(blob.slice(0, 20000), assert.fail));
+  assert.equal(playbackSnapshot({ ...state.queue, index: 88 }), null);
+  assert.equal(playbackSnapshot({ ...state.queue, order: [-1] }).order, null);
+});

@@ -1,10 +1,15 @@
+import { storage } from "./ui/storage.js";
+import { backups } from "./ui/backups.js";
+import { prefs } from "./settings.js";
+import { settings } from "./ui/settings.js";
+import { accept } from "./library/formats.js";
 import { createPlayer } from "./player/controller.js";
-import { paint as draw, controls } from "./ui/player.js";
+import { paint as draw, controls, time } from "./ui/player.js";
 import { renderLibrary, groups, view, categories, desc } from "./ui/library.js";
 import { icon, esc, cover, btn } from "./ui/icons.js";
 import { metadata } from "./library/metadata.js";
 import { requestDB, read, write } from "./library/database.js";
-import { mergeBackup, folderId, isAudio } from "./library/playlist.js";
+import { folderId, isAudio } from "./library/playlist.js";
 const sources = new Map();
 let favourites = new Set();
 const $ = (s) => document.querySelector(s),
@@ -39,7 +44,7 @@ requestDB.onsuccess = async () => {
     );
     render();
     engine.restore(find);
-    for (const b of document.querySelectorAll("header button,.actions button"))
+    for (const b of document.querySelectorAll("header button"))
       b.disabled = false;
   };
 };
@@ -47,26 +52,30 @@ function hydrate(t) {
   return { ...t, art: t.picture ? URL.createObjectURL(t.picture) : null };
 }
 $("header strong").insertAdjacentHTML("afterbegin", icon("Mark"));
-$("#menu").innerHTML = icon("More");
-$("#menu").onclick = () => $(".actions").showModal();
-$(".actions").onclick = (e) => {
-  if (e.target.closest("button")) $(".actions").close();
-};
+$("#files").accept = accept;
+
 $("#add").onclick = () => db && $("#files").click();
 $("#files").onchange = async (e) => {
-  const files = Array.from(e.target.files);
+  const files = Array.from(e.target.files).filter(isAudio);
   e.target.value = "";
-  $("#add").disabled = true;
+  if (!files.length)
+    return notice(
+      "Choose a supported audio file or video with an audio track.",
+    );
+  busy(true);
   let n = 0,
     d = 0,
     f = 0;
   for (const file of files) {
     notice("Importing " + (n + d + f + 1) + " of " + files.length);
     try {
-      const t = await metadata(file);
-      if (tracks.some((x) => x.id === t.id)) {
-        d++;
-        continue;
+      const t = { ...(await metadata(file)), size: file.size };
+      if (find(t.id)) {
+        if (prefs.duplicates) {
+          d++;
+          continue;
+        }
+        t.id += ":" + crypto.randomUUID();
       }
       await write([
         ["tracks", t.id, t],
@@ -78,24 +87,34 @@ $("#files").onchange = async (e) => {
       f++;
     }
   }
-  $("#add").disabled = false;
+  busy(false);
   notice(n + " added · " + d + " duplicates · " + f + " failed");
   render();
 };
 const find = (id) => tracks.find((t) => t.id === id);
 function render() {
-  renderLibrary({ tracks, find, lists, tab, section, group, historyIds });
+  renderLibrary({
+    tracks,
+    find,
+    lists,
+    tab,
+    section,
+    group,
+    historyIds: prefs.history ? historyIds : [],
+  });
 }
 
 const engine = createPlayer({
   audio,
   sources,
+  onTime: time,
   onChange: paint,
   onError: (message) => {
     player.close();
     notice(message);
   },
   onPlay: (t) => {
+    if (!prefs.history) return;
     historyIds = [t.id, ...historyIds.filter((id) => id !== t.id)].slice(0, 20);
     save();
     if (tab === "Library" && !section) render();
@@ -120,12 +139,13 @@ folder.onchange = async () => {
   const files = Array.from(folder.files).filter(isAudio);
   folder.value = "";
   if (!files.length) return notice("No audio found. Try Import files.");
-  $("#browse").disabled = true;
+  busy(true);
   let failed = 0;
   for (const [index, file] of files.entries()) {
     notice("Opening " + (index + 1) + " of " + files.length);
     const id = folderId(file);
     try {
+      if (find(id) && !sources.has(id)) continue;
       const item = hydrate({
         ...(await metadata(file)),
         id,
@@ -141,7 +161,7 @@ folder.onchange = async () => {
       failed++;
     }
   }
-  $("#browse").disabled = false;
+  busy(false);
   engine.restore(find);
   notice(
     files.length -
@@ -151,48 +171,75 @@ folder.onchange = async () => {
   );
   render();
 };
-$("#export").onclick = () => {
-  const data = {
+const { busy, stats, remove, refresh } = storage({
+  engine,
+  tracks: () => tracks,
+  setTracks: (value) => {
+    tracks = value;
+    section = group = "";
+  },
+  sources,
+  notice,
+  render,
+  paint,
+  hydrate,
+});
+backups({
+  engine,
+  notice,
+  busy,
+  items: () => tracks,
+  snapshot: () => ({
     version: 1,
+    settings: { ...prefs },
+    historyIds: prefs.history ? historyIds : [],
     playlists: Object.entries(lists).map(([name, tracks]) => ({
       name,
       tracks,
     })),
     favourites: [...favourites],
-  };
-  const link = document.createElement("a");
-  link.download = "Loop-playlists.json";
-  link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-  );
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-};
-$("#restore").onclick = () => $("#json").click();
-$("#json").onchange = async (e) => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (!file) return;
-  try {
-    if (file.size > 5000000) throw Error();
-    const merged = mergeBackup(JSON.parse(await file.text()), lists);
+  }),
+  resolve: (t) => sources.get(t.id) || read("audio", t.id),
+  async add(t, file) {
+    const old = find(t.id);
+    if (old && !sources.has(t.id)) return false;
+    await write([
+      ["tracks", t.id, t],
+      ["audio", t.id, file],
+    ]);
+    if (old) {
+      sources.delete(t.id);
+      if (old.art) URL.revokeObjectURL(old.art);
+      Object.assign(old, hydrate(t));
+    } else tracks.push(hydrate(t));
+    return true;
+  },
+  apply(merged, recent, queue, added) {
+    if (!merged) {
+      render();
+      return;
+    }
     lists = merged.lists;
     merged.favourites.forEach((id) => favourites.add(id));
     tracks.forEach((t) => (t.liked = favourites.has(t.id)));
+    if (recent && prefs.history)
+      historyIds = [...new Set([...historyIds, ...recent])].slice(0, 20);
+    if (queue && !engine.queue.track && engine.queue.restore(queue, find))
+      engine.load(false, prefs.remember ? queue.position : 0);
     save();
     render();
+    paint();
     const missing = new Set(
       [...favourites, ...Object.values(lists).flat()].filter((id) => !find(id)),
     );
     notice(
-      "Playlists merged. " +
+      added +
+        " imported · Playlists merged · " +
         missing.size +
-        " tracks unavailable. Reopen matching folders or import files.",
+        " tracks unavailable.",
     );
-  } catch {
-    notice("Choose a valid Loop JSON backup under 5 MB.");
-  }
-};
+  },
+});
 let selected;
 function show(mode, html = "") {
   player.dataset.mode = mode;
@@ -452,3 +499,38 @@ if ("serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")
     .catch(() => notice("Offline launch unavailable. Reopen while connected."));
+
+settings({
+  stats,
+  remove,
+  refresh,
+  apply() {
+    engine.configure();
+    render();
+    paint();
+  },
+  clear() {
+    historyIds = [];
+    save();
+    render();
+  },
+});
+let swipe;
+player.addEventListener(
+  "touchstart",
+  (e) => {
+    swipe =
+      prefs.swipe && e.touches.length === 1 && e.target.closest(".hero")
+        ? e.touches[0]
+        : null;
+  },
+  { passive: true },
+);
+player.addEventListener("touchend", (e) => {
+  if (!swipe) return;
+  const dx = e.changedTouches[0].clientX - swipe.clientX,
+    dy = e.changedTouches[0].clientY - swipe.clientY;
+  swipe = null;
+  if (Math.abs(dx) > Math.max(55, 2 * Math.abs(dy)))
+    engine.step(dx < 0 ? 1 : -1);
+});

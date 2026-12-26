@@ -1,12 +1,12 @@
 # Offline listening
 
-Open Loop online from its Home Screen icon. Check the menu for offline readiness. This checks the interface files, not the availability of cloud downloads.
+Open Loop online from its Home Screen icon. Check **Settings → About Loop** for offline readiness. This checks the interface files, not the availability of cloud downloads.
 
 - For reliable replay after closing Loop, use Import files. The database holds the selected audio locally.
 - For a large collection already on the phone, use Open folder. Reselect the folder after a restart. In Files, ensure cloud items are downloaded before leaving the network.
-- Export JSON after playlist changes. The backup contains references only. Keep the originals separately.
+- Use [Storage & backup](settings.md) to export a full archive including audio or a compact reference file. Keep your originals separately.
 
-To test, enable airplane mode, close and reopen Loop and play two imported tracks. Test locked playback separately. Include the commit shown under **•••**, device, iOS version, source type and the step that failed.
+To test, enable airplane mode, close and reopen Loop and play two imported tracks. Test locked playback separately. Include the commit shown under **Settings → About Loop**, device, iOS version, source type and the step that failed.
 
 ## Updates
 

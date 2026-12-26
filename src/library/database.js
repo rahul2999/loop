@@ -25,3 +25,11 @@ requestDB.addEventListener("success", () => {
   db = requestDB.result;
 });
 export { requestDB, read, write };
+export function clearImports() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["tracks", "audio"], "readwrite");
+    for (const name of ["tracks", "audio"]) tx.objectStore(name).clear();
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error);
+  });
+}

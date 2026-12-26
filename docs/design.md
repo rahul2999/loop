@@ -6,7 +6,7 @@ Loop is an offline-first iPhone web app with a light, monochrome interface. This
 
 | Library | Now Playing | Playlists |
 | --- | --- | --- |
-| Loop and a More button | Collapse, centred title, More | Loop and a More button |
+| Loop and a Settings gear | Collapse, centred title, More | Loop and a Settings gear |
 | Large Library heading | Square cover | Large Playlists heading and Add |
 | Five compact navigation rows | Title, artist and heart | Favourites pinned first |
 | Recently Played shelf | Seek bar and times | Cover, name, count and More per row |
@@ -28,7 +28,7 @@ The app icon uses a graphite infinity mark on a pearl-white field. Keep this sil
 | Icons | Consistent 22–24 px outlines. Filled transport glyphs. Selected tab uses a filled icon and heavier label |
 | Motion | 150 ms press feedback, 240 ms player transition. Remove translation under reduced motion |
 
-Let the covers supply colour. Keep the background white even on Now Playing. Avoid tinted overlays, gradients, decorative cards and simulated hardware. A missing cover gets a neutral tile with a music note. Show actual art uncropped in the player.
+Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Support light, dark and system themes. Artwork tinting is optional. A missing cover gets a neutral tile with a music note. Show actual art uncropped in the player.
 
 Respect safe-area insets. Reserve the actual height of both bottom bars in scrolling content. On short screens shrink the cover first, then allow scrolling. Keep controls reachable at 320 px width and 200% text. Centre the player within 480 px on wider displays.
 
@@ -46,7 +46,7 @@ Respect safe-area insets. Reserve the actual height of both bottom bars in scrol
 
 Below the group, show **Recently Played** as a horizontal shelf of 140 px square covers. Leave part of the next cover visible. Allow two lines for album title and one for artist. Move an album to the front on playback, deduplicate by album ID and open its detail on tap. Hide an empty shelf.
 
-The header menu groups folder selection, file imports and playlist backups. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
+The [Settings](settings.md) screen groups folder selection, file imports and backups under Storage & backup. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
 
 ## Mini-player and Now Playing
 
@@ -72,9 +72,9 @@ Search filters local titles, artists, albums and playlists as the listener types
 
 ## Playback and storage architecture
 
-Use a single long-lived HTML audio element outside the view lifecycle. Route on-screen commands and supported Media Session actions through one queue controller. Publish metadata and valid position updates on track changes and seeks. Guard each action registration independently. Restore the last track and position paused after a cold launch.
+Keep audio outside the view lifecycle. Use a second reusable audio element for preloading and optional crossfade. Route on-screen commands and supported Media Session actions through one queue controller. Publish metadata and valid position updates on track changes and seeks. Guard each action registration independently. Restore the last track and position paused after a cold launch.
 
-Open folder reads a user-selected hierarchy into a session map keyed by relative path. Persist playlist references and favourites separately. On restart the listener reselects the folder. Export JSON downloads versioned references only. Import files follows a separate persistent path. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
+Open folder reads a user-selected hierarchy into a session map keyed by relative path. Persist playlist references and favourites separately. On restart the listener reselects the folder. Offer a compact reference export and a full JSON backup with original audio and metadata. Import files follows a separate persistent path. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
 
 Browser storage can be evicted. Show estimated usage when available and explain that clearing site data can remove the library. Avoid promising automatic folder sync. Render imported tags as text and ignore external artwork URLs.
 

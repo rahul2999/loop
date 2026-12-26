@@ -1,0 +1,134 @@
+/* Two independent floating surfaces keep the list visible between controls. */
+body {
+  padding-bottom: calc(196px + env(safe-area-inset-bottom));
+}
+footer,
+.dark footer {
+  --glass: rgba(250, 250, 252, 0.79);
+  --rim: rgba(255, 255, 255, 0.94);
+  --edge: rgba(26, 26, 36, 0.09);
+  --wash: rgba(18, 18, 30, 0.085);
+  --accent: #0066cf;
+  pointer-events: none;
+  display: grid;
+  gap: 10px;
+  padding: 22px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--paper) 97%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.dark footer {
+  --glass: rgba(39, 39, 43, 0.8);
+  --rim: rgba(255, 255, 255, 0.19);
+  --edge: rgba(0, 0, 0, 0.34);
+  --wash: rgba(255, 255, 255, 0.12);
+  --accent: #74b9ff;
+}
+footer nav,
+footer #mini:not(:empty),
+.dark footer #mini:not(:empty) {
+  pointer-events: auto;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--edge);
+  border-radius: 36px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  backdrop-filter: blur(26px) saturate(185%);
+  box-shadow:
+    inset 0 1.5px 1px var(--rim),
+    inset 0 -1px 1px var(--rim),
+    0 3px 9px #0000000a,
+    0 9px 24px #00000012;
+}
+footer nav {
+  padding: 5px;
+  gap: 0;
+}
+footer nav::before {
+  content: "";
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / 3);
+  z-index: -1;
+  border-radius: 30px;
+  background: var(--wash);
+  transition: transform 0.32s cubic-bezier(0.2, 0.82, 0.25, 1.1);
+}
+footer nav:has(button:nth-child(2)[aria-current="true"])::before {
+  transform: translateX(100%);
+}
+footer nav:has(button:nth-child(3)[aria-current="true"])::before {
+  transform: translateX(200%);
+}
+footer nav button,
+.dark footer nav button {
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  min-height: 52px;
+  padding: 4px 0;
+  border-radius: 28px;
+}
+footer nav button[aria-current="true"],
+.dark footer nav button[aria-current="true"] {
+  color: var(--accent);
+}
+footer nav svg {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 3px;
+}
+#mini:empty {
+  display: none;
+}
+footer #mini:not(:empty) {
+  padding: 4px 10px 4px 9px;
+}
+footer #mini .row {
+  min-height: 50px;
+}
+footer #mini .cover {
+  width: 42px;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0001;
+}
+footer #mini .row small {
+  font-size: 13px;
+}
+footer #mini:not(:empty)::after {
+  height: 2px;
+  left: 10%;
+  max-width: 80%;
+  width: calc(var(--played, 0%) * 0.8);
+  opacity: 0.6;
+}
+@supports not (
+    (backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px))
+  ) {
+  footer,
+  .dark footer {
+    --glass: var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  footer,
+  .dark footer {
+    --glass: var(--surface);
+    --edge: var(--muted);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  footer nav::before {
+    transition: none;
+  }
+}
+@media (max-width: 350px) {
+  footer,
+  .dark footer {
+    padding-inline: 9px;
+  }
+}

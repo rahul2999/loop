@@ -9,13 +9,48 @@
 <link rel="apple-touch-icon" href="icon.png?v=4">
 <link rel="stylesheet" href="src/styles/app.css">
 <link rel="stylesheet" href="src/styles/player.css">
+<link rel="stylesheet" href="src/styles/settings.css">
+<link rel="stylesheet" href="src/styles/dock.css">
 <body>
-<header><strong>Loop</strong><button id="menu" aria-label="Library options" disabled>•••</button></header>
+<header><strong>Loop</strong><button id="menu" aria-label="Settings" disabled>•••</button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
-<dialog class="actions"><button id="add" disabled>Import files</button><button disabled id="browse">Open folder</button><button disabled id="export">Export JSON</button><button disabled id="restore">Load JSON</button><small id="offline" role="status">Checking offline availability…</small><small id="update" role="status"></small>
-<div class="version">Local development</div>
-<button id="done">Close</button></dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="top"><button id="return" hidden></button><button id="done">Done</button></div>
+  <h1 id="settings-title">Settings</h1>
+  <div class="group" id="sections"></div>
+  <div id="pages" hidden></div>
+  <button id="history" class="danger" hidden>Clear listening history</button>
+  <section id="storage" hidden>
+    <div class="group">
+      <button id="add">Import files</button>
+      <button id="browse">Open or reconnect folder</button>
+      <button id="refresh">Refresh metadata</button>
+    </div>
+    <p id="usage"></p>
+    <h2>Backup</h2>
+    <div class="group">
+      <button id="full">Back up entire library</button>
+      <button hidden id="save-backup">Save library JSON</button>
+      <button id="export">Export playlists &amp; settings</button>
+      <button id="restore">Restore JSON</button>
+    </div>
+    <p id="backup-status" role="status"></p>
+    <p>Full backups include audio, artwork, tags and the queue. Both exports include favourites, preferences and enabled history. Keep your originals.</p>
+    <button id="remove" class="danger">Remove imported music</button>
+  </section>
+  <section id="about" hidden>
+    <div class="group">
+      <button id="check">Check for updates</button>
+      <a href="https://github.com/rahul2999/loop" target="_blank" rel="noopener noreferrer">Loop on GitHub ↗</a>
+      <button id="reset">Reset settings</button>
+    </div>
+    <p id="offline" role="status">Checking offline availability…</p>
+    <p id="update" role="status"></p>
+    <div class="version">Local development</div>
+  </section>
+  <p id="feedback" role="status"></p>
+</dialog>
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">
 <div id="toast" role="status" ></div>

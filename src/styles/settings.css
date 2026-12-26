@@ -1,0 +1,197 @@
+:root {
+  --paper: white;
+  --ink: #101010;
+  --muted: #59595f;
+  --surface: #f5f5f7;
+  --line: #e5e5ea;
+}
+:root.dark {
+  color-scheme: dark;
+  --paper: #101012;
+  --ink: #fafafa;
+  --muted: #b0b0ba;
+  --surface: #212125;
+  --line: #36363c;
+}
+[hidden] {
+  display: none !important;
+}
+#settings {
+  padding-inline: 20px;
+  overscroll-behavior: contain;
+}
+#settings .top {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 1;
+  padding-block: 4px;
+}
+#done {
+  margin-left: auto;
+  font-weight: 600;
+}
+#return:not([hidden]) {
+  display: flex;
+  align-items: center;
+  margin-left: -6px;
+}
+#settings h1 {
+  margin: 12px 0 26px;
+}
+#settings .group :is(button, label, a) {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  min-height: 56px;
+  padding: 5px 16px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  font: inherit;
+  background: none;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0;
+}
+#settings .group :last-child {
+  border-bottom: none;
+}
+#settings .group span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#settings .group svg {
+  width: 21px;
+  margin: 0;
+}
+#sections button svg:last-child {
+  color: var(--muted);
+  width: 16px;
+}
+#settings p {
+  margin: 12px 5px 22px;
+}
+#settings select {
+  max-width: 58%;
+  min-height: 44px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--muted);
+  text-align: right;
+}
+#settings input {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  width: 48px;
+  height: 28px;
+  min-height: 0;
+  flex: none;
+  border-radius: 24px;
+  background: #98989f;
+  position: relative;
+}
+#settings input:checked {
+  background: var(--ink);
+}
+#settings input:before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #0002;
+}
+#settings input:checked:before {
+  left: 23px;
+  background: var(--paper);
+}
+#settings input:disabled {
+  opacity: 0.4;
+}
+#settings :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+#settings .version {
+  color: var(--muted);
+}
+#settings .danger {
+  margin-top: 8px;
+}
+#player .hero {
+  touch-action: pan-y;
+}
+[data-artwork="Small"] #player .hero {
+  max-width: 55%;
+}
+[data-artwork="Medium"] #player .hero {
+  max-width: 78%;
+}
+.compact main .row {
+  min-height: 46px;
+  font-size: 15px;
+  gap: 10px;
+}
+.compact main .row .cover {
+  width: 36px;
+}
+.dark,
+.dark :is(body, dialog, footer, #mini:not(:empty)) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.dark
+  :is(
+    .group,
+    #menu,
+    #notice,
+    .bar button,
+    #player .tools button,
+    .version a,
+    input[type="search"],
+    .mode[aria-pressed="true"]
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+.dark .group .row,
+.dark .editable {
+  border-color: var(--line);
+}
+.dark :is(.pill, .primary, .bar button:first-child) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.dark :is(small, p, nav button, .count, .mode, #notice:not(:empty)) {
+  color: var(--muted);
+}
+.dark [aria-current="true"] {
+  color: var(--ink);
+}
+.dark :is(.disc, .cover) {
+  color: #17171a;
+}
+.dark .danger {
+  color: #ff8787;
+}
+.dark #mini:not(:empty):after {
+  background: var(--ink);
+}
+.dark .timeline input[type="range"] {
+  background-image: linear-gradient(
+    to right,
+    var(--ink) var(--played, 0%),
+    var(--line) var(--played, 0%)
+  );
+}
+#player[data-mode="playing"] {
+  background: var(--tint, var(--paper));
+}

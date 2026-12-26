@@ -30,6 +30,4 @@ export function mergeBackup(data, existing) {
 export function folderId(file) {
   return "folder:" + file.webkitRelativePath;
 }
-export function isAudio(file) {
-  return /\.(mp3|aac|m4a|mp4a|flac|wav|ogg|opus|aiff?|webm)$/i.test(file.name);
-}
+export { isAudio } from "./formats.js";

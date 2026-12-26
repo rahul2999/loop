@@ -8,6 +8,8 @@ export async function metadata(file) {
     id: JSON.stringify([file.name, file.size, file.lastModified]),
   };
   const header = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+  if (String.fromCharCode(...header.slice(4, 8)) === "ftyp")
+    return mp4(file, t);
   if (
     header.length < 10 ||
     header[0] !== 73 ||
@@ -51,5 +53,65 @@ export async function metadata(file) {
         t.picture = new Blob([v.slice(start)], { type: mime });
     }
   }
+  return t;
+}
+
+// Skip mdat by offset, including for files with a trailing moov. Bound both
+// the number of boxes and the data read from untrusted metadata.
+async function mp4(file, t) {
+  let budget = 512,
+    remaining = 2097152;
+  const fields = {
+    "©nam": "title",
+    "©ART": "artist",
+    "©alb": "album",
+    "©gen": "genre",
+  };
+  async function walk(start, end, path) {
+    for (let i = start; i + 8 <= end && --budget > 0; ) {
+      const h = new DataView(await file.slice(i, i + 16).arrayBuffer());
+      const key = String.fromCharCode(...new Uint8Array(h.buffer, 4, 4));
+      let size = h.getUint32(0),
+        body = i + 8;
+      if (size === 1 && h.byteLength === 16) {
+        size = Number(h.getBigUint64(8));
+        body += 8;
+      }
+      const next = i + (size || end - i);
+      if (next < body || next > end) return;
+      if (path === "ilst" && (Object.hasOwn(fields, key) || key === "covr"))
+        await walk(body, next, key);
+      else if (
+        key === "data" &&
+        next - body > 8 &&
+        next - body - 8 <= remaining
+      ) {
+        const v = file.slice(body + 8, next);
+        remaining -= v.size;
+        if (path === "covr") {
+          const format = new DataView(
+            await file.slice(body, body + 4).arrayBuffer(),
+          ).getUint32(0);
+          if (format === 13 || format === 14)
+            t.picture = v.slice(
+              0,
+              v.size,
+              format === 13 ? "image/jpeg" : "image/png",
+            );
+        } else if (Object.hasOwn(fields, path) && v.size < 65536)
+          t[fields[path]] =
+            (await v.text()).replaceAll("\0", "").trim() || t[fields[path]];
+      } else if (
+        (path === "" && key === "moov") ||
+        (path === "moov" && key === "udta") ||
+        (["moov", "udta"].includes(path) && key === "meta") ||
+        (path === "meta" && key === "ilst")
+      ) {
+        await walk(body + (key === "meta" ? 4 : 0), next, key);
+      }
+      i = next;
+    }
+  }
+  await walk(0, file.size, "");
   return t;
 }
