@@ -1,56 +1,13 @@
+import { renderLibrary, groups, view, categories, desc } from "./ui/library.js";
+import { icon, esc, cover, btn } from "./ui/icons.js";
+import { metadata } from "./library/metadata.js";
+import { requestDB, read, write } from "./library/database.js";
+import { mergeBackup, folderId, isAudio } from "./library/playlist.js";
+const sources = new Map();
+let favourites = new Set();
 const $ = (s) => document.querySelector(s),
   audio = $("audio"),
   player = $("#player");
-const paths = {
-  Library: "M4 4v16M9 4v16M14 5l6 15",
-  Playlists:
-    "M3 5h12M3 10h9M3 15h6M18 17V6l4 2M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
-  Search: "M17 17l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
-  Songs:
-    "M10 17V5l10-2v12M10 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
-  Albums: "M3 5h18v16H3zM6 2h12M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
-  Artists: "M4 21v-2q0-5 8-5t8 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
-  Genres: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
-  "Recently Added": "M12 2v14m-6-6 6 6 6-6M4 21h16",
-  Play: "M6 3v18l15-9z",
-  Pause: "M5 4h4v16H5zM15 4h4v16h-4z",
-  Next: "M4 5v14l12-7zM19 5v14",
-  Previous: "M20 5v14L8 12zM5 5v14",
-  Collapse: "M3 8l9 9 9-9",
-  Favourite: "M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12Z",
-  Shuffle:
-    "M3 5h3c6 0 6 14 12 14h3m-3-3 3 3-3 3M3 19h3q2 0 4-4M14 9q2-4 4-4h3m-3-3 3 3-3 3",
-  Repeat: "M3 10V6h17l-3-3m3 3-3 3M21 14v4H4l3 3m-3-3 3-3",
-};
-const icon = (k, fill = false) =>
-  '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="' +
-  (fill || ["Play", "Pause", "Next", "Previous"].includes(k)
-    ? "currentColor"
-    : "none") +
-  '"><path d="' +
-  paths[k] +
-  '"/></svg>';
-const esc = (x) =>
-  String(x)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-const cover = (t, cls = "") =>
-  '<div class="cover ' +
-  cls +
-  '">' +
-  (t.art ? '<img alt="" src="' + t.art + '">' : icon("Songs")) +
-  "</div>";
-const btn = (action, label, html = icon(label), attrs = "") =>
-  '<button data-do="' +
-  action +
-  '" aria-label="' +
-  label +
-  '" ' +
-  attrs +
-  ">" +
-  html +
-  "</button>";
 const notice = (s) => ($("#notice").textContent = s);
 let db,
   tracks = [],
@@ -59,40 +16,16 @@ let db,
   tab = "Library",
   section = "",
   group = "",
-  query = "",
   repeat = 0,
   shuffle = false,
   historyIds = [],
   future = [],
-  view = [],
   lists = {},
   loading = 0;
-const requestDB = indexedDB.open("loop", 1);
-requestDB.onupgradeneeded = () => {
-  for (const k of ["tracks", "audio", "state"])
-    requestDB.result.createObjectStore(k);
-};
-const read = (k, id) =>
-  new Promise((resolve, reject) => {
-    const r = db.transaction(k).objectStore(k).get(id);
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
-function write(entries) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(
-      entries.map((x) => x[0]),
-      "readwrite",
-    );
-    for (const [k, id, v] of entries) tx.objectStore(k).put(v, id);
-    tx.oncomplete = resolve;
-    tx.onabort = () => reject(tx.error);
-  });
-}
 function save() {
-  write([["state", 0, { lists, historyIds }]]).catch(() =>
-    notice("Could not save changes. Check available storage."),
-  );
+  write([
+    ["state", 0, { lists, historyIds, favourites: [...favourites] }],
+  ]).catch(() => notice("Could not save changes. Check available storage."));
 }
 requestDB.onerror = () =>
   notice("Local storage unavailable. Try reopening Loop.");
@@ -102,56 +35,26 @@ requestDB.onsuccess = async () => {
   if (state) ({ lists, historyIds } = state);
   const r = db.transaction("tracks").objectStore("tracks").getAll();
   r.onsuccess = () => {
-    tracks = r.result.map(hydrate);
+    favourites = new Set(
+      state?.favourites ?? r.result.filter((t) => t.liked).map((t) => t.id),
+    );
+    tracks = r.result.map((t) =>
+      hydrate({ ...t, liked: favourites.has(t.id) }),
+    );
     render();
+    for (const b of document.querySelectorAll("header button,.actions button"))
+      b.disabled = false;
   };
 };
 function hydrate(t) {
   return { ...t, art: t.picture ? URL.createObjectURL(t.picture) : null };
 }
-async function metadata(file) {
-  const t = {
-    title: file.name.replace(/\.[^.]+$/, ""),
-    artist: "Unknown artist",
-    album: "Unknown album",
-    genre: "Unknown genre",
-    added: Date.now(),
-    id: JSON.stringify([file.name, file.size, file.lastModified]),
-  };
-  const b = new Uint8Array(await file.slice(0, 2097152).arrayBuffer());
-  const str = (a) => new TextDecoder().decode(a);
-  if (str(b.slice(0, 3)) !== "ID3" || ![3, 4].includes(b[3])) return t;
-  const size = (i, m) => b.slice(i, i + 4).reduce((s, n) => s * m + n, 0);
-  for (let i = 10; i < Math.min(b.length - 10, 10 + size(6, 128)); ) {
-    const key = str(b.slice(i, i + 4)),
-      len = size(i + 4, b[3] === 4 ? 128 : 256);
-    if (!len || i + 10 + len > b.length) break;
-    const v = b.subarray(i + 10, i + 10 + len);
-    i += 10 + len;
-    const field = {
-      TIT2: "title",
-      TPE1: "artist",
-      TALB: "album",
-      TCON: "genre",
-    }[key];
-    if (field)
-      t[field] =
-        new TextDecoder(
-          ["windows-1252", "utf-16", "utf-16be", "utf-8"][v[0]] || "utf-8",
-        )
-          .decode(v.slice(1))
-          .split("\0")[0]
-          .trim() || t[field];
-    if (key === "APIC") {
-      const end = v.indexOf(0, 1),
-        mime = str(v.slice(1, end));
-      const start = v.indexOf(0, end + 2) + 1;
-      if (start > end + 2 && ["image/jpeg", "image/png"].includes(mime))
-        t.picture = new Blob([v.slice(start)], { type: mime });
-    }
-  }
-  return t;
-}
+$("header strong").insertAdjacentHTML("afterbegin", icon("Mark"));
+$("#menu").innerHTML = icon("More");
+$("#menu").onclick = () => $(".actions").showModal();
+$(".actions").onclick = (e) => {
+  if (e.target.closest("button")) $(".actions").close();
+};
 $("#add").onclick = () => db && $("#files").click();
 $("#files").onchange = async (e) => {
   const files = Array.from(e.target.files);
@@ -172,7 +75,7 @@ $("#files").onchange = async (e) => {
         ["tracks", t.id, t],
         ["audio", t.id, file],
       ]);
-      tracks.push(hydrate(t));
+      tracks.push(hydrate({ ...t, liked: favourites.has(t.id) }));
       n++;
     } catch {
       f++;
@@ -183,128 +86,8 @@ $("#files").onchange = async (e) => {
   render();
 };
 const find = (id) => tracks.find((t) => t.id === id);
-const desc = (t) =>
-  "<span>" + esc(t.title) + "<small>" + esc(t.artist) + "</small></span>";
-const song = (t, i) =>
-  '<div class="between"><button class="row" data-do="song' +
-  i +
-  '">' +
-  cover(t) +
-  desc(t) +
-  "</button>" +
-  btn("more" + i, "Song options", "•••") +
-  "</div>";
-const categories = ["Songs", "Albums", "Artists", "Genres", "Recently Added"];
-let groups = [];
 function render() {
-  $("nav").innerHTML = ["Library", "Playlists", "Search"]
-    .map((k) => btn(k, k, icon(k) + k, 'aria-current="' + (tab === k) + '"'))
-    .join("");
-  const main = $("main");
-  main.innerHTML =
-    (section ? btn("back", "Back", "‹ Back") : "") +
-    "<h1>" +
-    esc(group || section || tab) +
-    "</h1>";
-  if (!tracks.length) {
-    main.innerHTML +=
-      '<div class="empty">' +
-      icon("Songs") +
-      '<h2>Your library is empty</h2><p>Loop saves a copy on this device.<br>Keep your originals.</p><button class="pill" data-do="import">Import music</button></div>';
-    return;
-  }
-  if (tab === "Library" && !section) {
-    const recent = historyIds.map(find).filter(Boolean);
-    main.innerHTML +=
-      '<div class="group">' +
-      categories
-        .map((k) =>
-          btn(k, k, icon(k) + "<span>" + k + "</span>›", 'class="row"'),
-        )
-        .join("") +
-      "</div>" +
-      (recent.length
-        ? '<h2>Recently Played</h2><div class="shelf">' +
-          recent
-            .map(
-              (t, i) =>
-                '<button data-do="recent' +
-                i +
-                '">' +
-                cover(t) +
-                esc(t.title) +
-                "<small>" +
-                esc(t.artist) +
-                "</small></button>",
-            )
-            .join("") +
-          "</div>"
-        : "");
-    return;
-  }
-  if (tab === "Search") {
-    main.innerHTML +=
-      '<input type="search" aria-label="Search songs" placeholder="Songs, artists or albums"><div id="results"></div>';
-    const input = $("input[type=search]");
-    input.value = query;
-    input.oninput = () => {
-      query = input.value;
-      view = tracks.filter((t) =>
-        [t.title, t.artist, t.album]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-      );
-      $("#results").innerHTML = view.map(song).join("") || "<p>No matches</p>";
-    };
-    input.oninput();
-    return;
-  }
-  const key = { Albums: "album", Artists: "artist", Genres: "genre" }[section];
-  if ((key || tab === "Playlists") && !group) {
-    const pl = tab === "Playlists";
-    groups = pl
-      ? ["Favourites", ...Object.keys(lists)]
-      : [...new Set(tracks.map((t) => t[key]))].sort();
-    if (pl)
-      main.innerHTML +=
-        '<button class="pill" data-do="new">+ New playlist</button>';
-    main.innerHTML += groups
-      .map((g, i) => {
-        const items = pl
-          ? g === "Favourites"
-            ? tracks.filter((t) => t.liked)
-            : lists[g].map(find).filter(Boolean)
-          : tracks.filter((t) => t[key] === g);
-        return (
-          '<button class="row" data-do="group' +
-          i +
-          '">' +
-          cover(items[0] || {}) +
-          "<span>" +
-          esc(g) +
-          "<small>" +
-          items.length +
-          " songs</small></span>›</button>"
-        );
-      })
-      .join("");
-    return;
-  }
-  view = group
-    ? key
-      ? tracks.filter((t) => t[key] === group)
-      : group === "Favourites"
-        ? tracks.filter((t) => t.liked)
-        : lists[group].map(find).filter(Boolean)
-    : [...tracks].sort((a, b) =>
-        section === "Recently Added"
-          ? b.added - a.added
-          : a.title.localeCompare(b.title),
-      );
-  main.innerHTML +=
-    view.map(song).join("") ||
-    "<p>Use the heart or song options to add tracks.</p>";
+  renderLibrary({ tracks, find, lists, tab, section, group, historyIds });
 }
 const session = navigator.mediaSession;
 const toggle = () => (audio.paused ? resume() : audio.pause());
@@ -319,7 +102,7 @@ function resume() {
 async function play(t) {
   if (!t) return;
   const token = ++loading;
-  const file = await read("audio", t.id);
+  const file = sources.get(t.id) || (await read("audio", t.id));
   if (token !== loading) return;
   if (!file) {
     notice("Missing audio. Import the file again.");
@@ -375,7 +158,7 @@ function paint() {
     '<div class="top">' +
     btn("close", "Collapse") +
     "<b>Now Playing</b>" +
-    btn("options", "Song options", "•••") +
+    btn("options", "Song options", icon("More")) +
     "</div>" +
     cover(t, "hero") +
     '<div class="between"><div class="info">' +
@@ -404,7 +187,7 @@ function paint() {
       'aria-pressed="' + !!repeat + '"',
     ) +
     "</div><center>" +
-    btn("queue", "Queue", "☷　Queue") +
+    btn("queue", "Queue", icon("Queue") + "Queue") +
     "</center>";
   const rail = $("input[type=range]");
   rail.oninput = () => {
@@ -438,6 +221,85 @@ if (session)
       session.setActionHandler(key, fn);
     } catch {}
   }
+const folder = $("#folder");
+$("#browse").hidden = !("webkitdirectory" in folder);
+$("#browse").onclick = () => db && folder.click();
+folder.onchange = async () => {
+  const files = Array.from(folder.files).filter(isAudio);
+  folder.value = "";
+  if (!files.length) return notice("No audio found. Try Import files.");
+  $("#browse").disabled = true;
+  let failed = 0;
+  for (const [index, file] of files.entries()) {
+    notice("Opening " + (index + 1) + " of " + files.length);
+    const id = folderId(file);
+    try {
+      const item = hydrate({
+        ...(await metadata(file)),
+        id,
+        liked: favourites.has(id),
+      });
+      sources.set(id, file);
+      const old = find(id);
+      if (old) {
+        if (old.art) URL.revokeObjectURL(old.art);
+        Object.assign(old, item);
+      } else tracks.push(item);
+    } catch {
+      failed++;
+    }
+  }
+  $("#browse").disabled = false;
+  notice(
+    files.length -
+      failed +
+      " available this session. Reopen the folder after restarting Loop." +
+      (failed ? " " + failed + " unreadable." : ""),
+  );
+  render();
+};
+$("#export").onclick = () => {
+  const data = {
+    version: 1,
+    playlists: Object.entries(lists).map(([name, tracks]) => ({
+      name,
+      tracks,
+    })),
+    favourites: [...favourites],
+  };
+  const link = document.createElement("a");
+  link.download = "Loop-playlists.json";
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+};
+$("#restore").onclick = () => $("#json").click();
+$("#json").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 5000000) throw Error();
+    const merged = mergeBackup(JSON.parse(await file.text()), lists);
+    lists = merged.lists;
+    merged.favourites.forEach((id) => favourites.add(id));
+    tracks.forEach((t) => (t.liked = favourites.has(t.id)));
+    save();
+    render();
+    const missing = new Set(
+      [...favourites, ...Object.values(lists).flat()].filter((id) => !find(id)),
+    );
+    notice(
+      "Playlists merged. " +
+        missing.size +
+        " tracks unavailable. Reopen matching folders or import files.",
+    );
+  } catch {
+    notice("Choose a valid Loop JSON backup under 5 MB.");
+  }
+};
 let selected;
 function show(mode, html = "") {
   player.dataset.mode = mode;
@@ -456,7 +318,9 @@ function createList() {
 }
 function like(t) {
   t.liked = !t.liked;
-  write([["tracks", t.id, t]]).catch(() => notice("Could not save favourite"));
+  if (t.liked) favourites.add(t.id);
+  else favourites.delete(t.id);
+  save();
   render();
   paint();
 }
@@ -536,6 +400,9 @@ document.onclick = (e) => {
     return;
   }
   switch (a) {
+    case "browse":
+      $("#browse").click();
+      break;
     case "import":
       $("#add").click();
       break;

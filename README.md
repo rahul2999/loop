@@ -7,10 +7,25 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 ## Try the preview on iPhone
 
 1. Open Loop in Safari. Tap Share → Add to Home Screen. Enable Open as Web App if offered.
-2. Launch Loop from the new icon while online. Import a few short MP3 files from Files. Wait for the import count.
+2. Launch Loop from the new icon while online. Tap **Open folder** and select a music folder in Files. If unavailable, tap **Import files** to keep local copies.
 3. Open **Songs** and tap the first song. Tap the mini-player title to expand it. The heart saves a favourite. The three dots on a song let you create a playlist.
 4. Lock the phone before the song ends. Check whether the next track starts. Try your AirPods controls and check the Lock Screen.
 5. Switch to airplane mode, close Loop and reopen it from the icon. Try a track again.
+
+## Choose how to store music
+
+| Option | What happens when Loop reopens |
+| --- | --- |
+| Open folder | Select the same folder again. Loop reads audio in subfolders without saving another audio copy in its database. |
+| Import files | Copies stay in browser storage until removed or evicted. |
+
+Use **••• → Open folder** to scan again. New files appear immediately after scanning. Restart before scanning to clear removed tracks. Download cloud files in Files before going offline. Folder selection depends on your browser and file provider.
+
+## Back up playlists
+
+Use **••• → Export JSON** and save the download in Files. **Load JSON** merges playlists by name and adds missing entries in order. Favourites are included. The backup contains filenames and relative paths, never audio. Keep it private.
+
+Reopen the same root folder to reconnect entries. Moving tracks, changing the folder name or switching to imported copies changes their identifiers. Two folders with the same root name and identical paths share IDs. Imported copies match by filename, size and modification time.
 
 ## What to expect
 
@@ -20,7 +35,7 @@ Background transitions, remote controls and Dynamic Island presentation need rea
 
 ## Storage and privacy
 
-Import copies files without uploading them or modifying originals. Keep backups. Clearing website data or storage eviction can erase the collection. Import in the Home Screen app because a Safari tab may have separate storage. Loop has no folder monitoring or individual track deletion in this preview.
+Import files copies files without uploading them or modifying originals. Keep backups. Clearing website data or storage eviction can erase the collection. Import in the Home Screen app because a Safari tab may have separate storage. Loop has no folder monitoring or individual track deletion in this preview.
 
 GitHub Pages serves the static assets. Browser storage is shared by origin, so other code hosted on the same origin could access it. Use a dedicated HTTPS origin for isolation.
 

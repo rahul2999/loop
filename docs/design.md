@@ -34,7 +34,7 @@ Respect safe-area insets. Reserve the actual height of both bottom bars in scrol
 
 ## Library and import
 
-**First visit.** Show “Your library is empty” and one black **Import music** button. Explain “Loop saves a copy on this device. Keep your originals.” Hide history and the mini-player until they have content. Cancelling the picker leaves the screen unchanged.
+**First visit.** Show “Your library is empty” and a black **Open folder** button and a secondary **Import files** action. Explain “Loop saves a copy on this device. Keep your originals.” Hide history and the mini-player until they have content. Cancelling the picker leaves the screen unchanged.
 
 **Populated library.** Place one light group of 48 px rows beneath the heading. Each has a leading icon, text and a trailing chevron. Make the whole row tappable.
 
@@ -46,7 +46,7 @@ Respect safe-area insets. Reserve the actual height of both bottom bars in scrol
 
 Below the group, show **Recently Played** as a horizontal shelf of 140 px square covers. Leave part of the next cover visible. Allow two lines for album title and one for artist. Move an album to the front on playback, deduplicate by album ID and open its detail on tap. Hide an empty shelf.
 
-The header menu offers Import music, Storage and Settings. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
+The header menu groups folder selection, file imports and playlist backups. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
 
 ## Mini-player and Now Playing
 
@@ -74,7 +74,7 @@ Search filters local titles, artists, albums and playlists as the listener types
 
 Use a single long-lived HTML audio element outside the view lifecycle. Route on-screen commands and supported Media Session actions through one queue controller. Publish metadata and valid position updates on track changes and seeks. Guard each action registration independently. Restore the last track and position paused after a cold launch.
 
-Use the Files picker for explicit imports. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
+Open folder reads a user-selected hierarchy into a session map keyed by relative path. Persist playlist references and favourites separately. On restart the listener reselects the folder. Export JSON downloads versioned references only. Import files follows a separate persistent path. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
 
 Browser storage can be evicted. Show estimated usage when available and explain that clearing site data can remove the library. Avoid promising automatic folder sync. Render imported tags as text and ignore external artwork URLs.
 

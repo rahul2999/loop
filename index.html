@@ -6,14 +6,17 @@
 <title>Loop</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="src/styles/app.css">
 <body>
-<header><strong>Loop</strong><button id="add">+ Import</button></header>
+<header><strong>Loop</strong><button id="menu" aria-label="Library options" disabled>•••</button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
+<dialog class="actions"><button id="add" disabled>Import files</button><button disabled id="browse">Open folder</button><button disabled id="export">Export JSON</button><button disabled id="restore">Load JSON</button><button id="done">Close</button></dialog>
+<input hidden type="file" id="folder" webkitdirectory multiple>
+<input hidden type="file" id="json" accept=".json,application/json">
 <main></main>
 <footer><div id="mini"></div><nav></nav></footer>
 <dialog id="player"></dialog>
 <audio preload="metadata"></audio>
-<script src="app.js"></script>
+<script type="module" src="src/main.js"></script>
 </body></html>
