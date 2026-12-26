@@ -1,0 +1,91 @@
+# Loop · Pure
+
+Pure is the light, monochrome interface for Loop, an offline-first iPhone web app. The main design test is simple. Can someone start an album, put their phone away, then find the next song without losing their place?
+
+## Screen structure
+
+| Library | Now Playing | Playlists |
+| --- | --- | --- |
+| Loop and a More button | Collapse, centred title, More | Loop and a More button |
+| Large Library heading | Square cover | Large Playlists heading and Add |
+| Five compact navigation rows | Title, artist and heart | Favourites pinned first |
+| Recently Played shelf | Seek bar and times | Cover, name, count and More per row |
+| Mini-player above tabs | Five transport controls, then queue and available output controls | Mini-player above tabs |
+
+Library, Playlists and Search are the only tabs, in that order. Each retains its route and scroll position. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
+
+## Visual system
+
+Use these starting values in CSS pixels at a 390 px viewport. Scale type with user preferences. The phone frame, system status bar and home indicator belong to the device.
+
+| Element | Specification |
+| --- | --- |
+| Canvas and surfaces | White canvas, #F5F5F7 grouped rows, #E5E5EA dividers |
+| Text and controls | #101010 primary, #59595F secondary, black transport button with white glyph |
+| Type | System sans-serif. Page 36/42 bold, section and track 24/30 bold, Loop 20/24 bold, row 17/22 regular, metadata 14/19, tabs 12/16 |
+| Rhythm | 4 px base, 20 px page gutters, 12 px item gaps, 32 px between sections |
+| Geometry | 10 px thumbnail corners, 14 px grouped list, 16 px mini-player, 22 px full cover |
+| Icons | Consistent 22–24 px outlines. Filled transport glyphs. Selected tab uses a filled icon and heavier label |
+| Motion | 150 ms press feedback, 240 ms player transition. Remove translation under reduced motion |
+
+Let the covers supply colour. Keep the background white even on Now Playing. Avoid tinted overlays, gradients, decorative cards and simulated hardware. A missing cover gets a neutral tile with a music note. Show actual art uncropped in the player.
+
+Respect safe-area insets. Reserve the actual height of both bottom bars in scrolling content. On short screens shrink the cover first, then allow scrolling. Keep controls reachable at 320 px width and 200% text. Centre the player within 480 px on wider displays.
+
+## Library and import
+
+**First visit.** Show “Your library is empty” and one black **Import music** button. Explain “Loop saves a copy on this device. Keep your originals.” Hide history and the mini-player until they have content. Cancelling the picker leaves the screen unchanged.
+
+**Populated library.** Place one light group of 48 px rows beneath the heading. Each has a leading icon, text and a trailing chevron. Make the whole row tappable.
+
+1. **Songs** opens an alphabetical list with title, artist and thumbnail. Tap a song to play from that point in the displayed order.
+2. **Albums** opens a two-column grid. Album detail follows disc and track order, with Play and Shuffle above the list.
+3. **Artists** groups albums and individual tracks by artist.
+4. **Genres** opens filtered song lists. Untagged songs remain available under Songs.
+5. **Recently Added** orders tracks by import time, newest first.
+
+Below the group, show **Recently Played** as a horizontal shelf of 140 px square covers. Leave part of the next cover visible. Allow two lines for album title and one for artist. Move an album to the front on playback, deduplicate by album ID and open its detail on tap. Hide an empty shelf.
+
+The header menu offers Import music, Storage and Settings. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
+
+## Mini-player and Now Playing
+
+The mini-player sits 12 px from each edge above the tabs. Start with a 64 px white surface, thin border, 48 px cover, title over artist, Pause or Play, then Next. Keep transport buttons separate from the cover and text button that opens Now Playing. A paused track stays visible.
+
+In the expanded player, place the square cover between 24 px gutters. Align the track title and artist left, with a heart on the right. Toggling it updates Favourites everywhere. Show elapsed and negative remaining time beneath a 4 px seek rail. Use tabular digits. Preview the target while dragging, seek on release and disable seeking until duration is known.
+
+| Control, left to right | Behaviour |
+| --- | --- |
+| Shuffle | Keep the current track and shuffle upcoming items. Restore their original order when switched off |
+| Previous | Restart after three seconds. Otherwise return to the previous item or restart the first |
+| Play or Pause | Use a 72 px black circle. Reflect actual audio events and offer retry on failure |
+| Next | Advance once. At the end stop unless repeat-all is enabled |
+| Repeat | Cycle off, all and one. Show a 1 for repeat-one. Manual Next still advances |
+
+Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Hide unavailable volume and route controls. Keep Queue accessible when output selection is handled by iOS.
+
+## Playlists and Search
+
+Place Add beside the Playlists heading. Ask for a nonblank name, then offer a song picker. Show a vertical list with 76 px covers, bold names, secondary song counts and individual action menus. Favourites is automatic. User playlists support rename, reorder, add and remove. Confirm deletion with “Delete playlist? Your songs will stay in Library.”
+
+Search filters local titles, artists, albums and playlists as the listener types. Group results by type. Clear restores the initial view. For zero results show “No matches” and keep the query editable. Keep the last result reachable above the keyboard.
+
+## Playback and storage architecture
+
+Use a single long-lived HTML audio element outside the view lifecycle. Route on-screen commands and supported Media Session actions through one queue controller. Publish metadata and valid position updates on track changes and seeks. Guard each action registration independently. Restore the last track and position paused after a cold launch.
+
+Use the Files picker for explicit imports. Store audio in OPFS and stable IDs, tags, playlist order, favourites and history in IndexedDB. Stage each copy before publishing its record. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
+
+Browser storage can be evicted. Show estimated usage when available and explain that clearing site data can remove the library. Avoid promising automatic folder sync. Render imported tags as text and ignore external artwork URLs.
+
+## Acceptance checks
+
+- At 320, 390 and 430 px, the last row clears both bars. All controls have 44 × 44 px minimum targets, visible keyboard focus and accessible names. Verify VoiceOver announces shuffle, repeat, favourite and seek values.
+- Import three playable files, a duplicate and an invalid file. Verify counts, metadata fallbacks and recovery after closing during import.
+- Start a song from Search, change tabs, open and collapse the player. Audio continues once and the query survives.
+- Reopen offline from the Home Screen and play an imported album. Verify no metadata or media leaves the device.
+- Follow the [device test plan](feature-roadmap.md) before claiming background or accessory support.
+
+## Platform references
+
+[WebKit file storage](https://webkit.org/blog/12257/the-file-system-access-api-with-origin-private-file-system/) · [Storage eviction](https://webkit.org/blog/14403/updates-to-storage-policy/) · [Media Session position](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession/setPositionState)
