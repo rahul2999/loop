@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeBackup, isAudio, folderId } from "../src/library/playlist.js";
+import { mergeBackup, isAudio, folderId } from "../src/library/playlist.ts";
 test("nested folder references and media filtering", () => {
   assert.equal(
     folderId({ webkitRelativePath: "Music/A/t.mp3" }),

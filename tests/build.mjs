@@ -10,15 +10,18 @@ test("cached documents, modules and menu all identify the same commit", async (t
   const out = mkdtempSync(join(tmpdir(), "loop-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   const sha = "0123456789abcdef".repeat(2) + "01234567";
-  build(sha, "2026-12-01T10:10:10+01:00", out);
+  await build(sha, "2026-12-01T10:10:10+01:00", out);
   const read = (file) => readFileSync(join(out, file), "utf8");
   const html = read("index.html"),
     worker = read("sw.js");
   assert.ok(html.includes("/commit/" + sha));
   assert.ok(html.includes("2026-12-01 09:10:10 UTC"));
-  assert.ok(html.includes("releases/" + sha + "/src/main.js"));
+  const js = html.match(/src="\.\/(releases\/[^"]+\.js)"/)[1];
+  assert.ok(js.startsWith("releases/" + sha + "/"));
+  assert.ok(read(js).includes(sha));
+  assert.ok(worker.includes(js));
   assert.ok(
-    read("releases/" + sha + "/src/offline.js").includes("loop-shell-" + sha),
+    worker.includes(html.match(/href="\.\/(releases\/[^"]+\.css)"/)[1]),
   );
   const handlers = {},
     scope = "https://example.org/loop/";

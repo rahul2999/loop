@@ -12,4 +12,4 @@ To test, enable airplane mode, close and reopen Loop and play two imported track
 
 The Pages build embeds the source commit and UTC commit time in the menu. It uses that same revision for module paths and the service worker cache. The running app never queries GitHub to determine its version. An update waits until existing windows have closed. The library and playlists live separately in IndexedDB.
 
-When adding a new runtime asset, update the precache list in `sw.js` and the checks in `src/offline.js`. The build generates cache names automatically.
+The build generates the cache list from Vite output and the public icon and manifest. Keep any extra public files in the build list. The browser test reloads the production app with networking disabled and checks playback of an imported copy.

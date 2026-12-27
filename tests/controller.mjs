@@ -27,7 +27,7 @@ test("restore pauses, sleep stops at track end, next loads and previous restarts
     open: () => ({ result: db, addEventListener: (_, fn) => (opened = fn) }),
   };
   globalThis.window = globalThis.document = new EventTarget();
-  const { createPlayer } = await import("../src/player/controller.js");
+  const { createPlayer } = await import("../src/engine/controller.ts");
   opened();
   const audio = new EventTarget();
   Object.assign(audio, {
@@ -77,8 +77,8 @@ test("restore pauses, sleep stops at track end, next loads and previous restarts
   URL.revokeObjectURL(audio.src);
 });
 test("preloaded tracks switch once and obey speed, sleep and previous preferences", async () => {
-  const { createPlayer } = await import("../src/player/controller.js");
-  const { prefs } = await import("../src/settings.js");
+  const { createPlayer } = await import("../src/engine/controller.ts");
+  const { prefs } = await import("../src/settings.ts");
   prefs.speed = 1.5;
   prefs.previous = "Always previous";
   class AudioMock extends EventTarget {
@@ -128,7 +128,7 @@ test("preloaded tracks switch once and obey speed, sleep and previous preference
 });
 
 test("a locked screen can advance the preloaded queue on the original audio element and clear controls on stop", async (t) => {
-  const { createPlayer } = await import("../src/player/controller.js");
+  const { createPlayer } = await import("../src/engine/controller.ts");
   const handlers = {},
     session = {
       setActionHandler: (name, fn) => (handlers[name] = fn),

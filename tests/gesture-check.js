@@ -1,8 +1,13 @@
 // Inject touch sequences into the running app, including interrupted gestures.
-// This module is served only by the browser test server.
+// Playwright injects this helper only into the test page.
 export async function checkGestures(wait) {
   const $ = (s) => document.querySelector(s);
-  const click = (s) => $(s).click();
+  const click = async (selector) => {
+    const el = $(selector);
+    if (!el) throw Error("Missing " + selector);
+    el.click();
+    await Promise.resolve();
+  };
   function swipe(selector, dx, dy, cancel = false) {
     const node = $(selector);
     const point = (x, y) =>
@@ -25,22 +30,22 @@ export async function checkGestures(wait) {
     return handled;
   }
   const closed = () => !$("#player").open;
-  click("#menu");
-  click('[data-section="0"]');
+  await click("#menu");
+  await click('[data-section="0"]');
   if (swipe('[data-key="theme"]', 185, 1)) throw Error("Select intercepted");
   swipe("#settings-title", 162, 3);
   await wait(() => !$("#sections").hidden, "Settings back");
   swipe("#settings-title", 165, 0);
   await wait(() => !$("#settings").open, "Dismiss Settings");
-  click("[data-do=Albums]");
-  click(".album");
+  await click("[data-do=Albums]");
+  await click(".album");
   swipe("main h1", 170, 2);
   await wait(() => $(".album"), "Album detail back");
   swipe(".album", 158, 0);
   await wait(() => $(".categories"), "Library back");
-  click("[data-do=Songs]");
+  await click("[data-do=Songs]");
   const beforePlay = $("audio").src;
-  click("[data-do=song0]");
+  await click("[data-do=song0]");
   await wait(
     () =>
       $("audio").src !== beforePlay &&
@@ -55,13 +60,13 @@ export async function checkGestures(wait) {
   swipe(".hero", 0, 22);
   swipe(".hero", 0, 215, true);
   if (closed() || $("audio").src !== source) throw Error("Cancelled gesture");
-  click("[data-do=queue]");
+  await click("[data-do=queue]");
   swipe("#player h1", 179, 4);
   await wait(() => $(".hero"), "Queue back");
-  click("[data-do=timer]");
+  await click("[data-do=timer]");
   swipe("#player h1", 180, 5);
   await wait(() => $(".hero"), "Timer back");
-  click("[data-do=options]");
+  await click("[data-do=options]");
   swipe("#player h2", 190, 4);
   await wait(() => $(".hero"), "Song options back");
   swipe(".hero", -120, 1);

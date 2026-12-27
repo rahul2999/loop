@@ -1,0 +1,118 @@
+import { create } from "zustand";
+import { Catalog } from "../library/catalog.ts";
+import { createPlayer } from "../engine/controller.ts";
+import { write } from "../database/index.ts";
+import type { LibraryState, Track, Backup } from "../types/index.ts";
+import { prefs } from "../settings.ts";
+import { player } from "./navigation.ts";
+import { $ } from "../services/dom.ts";
+import { covers } from "../services/covers.ts";
+
+export const catalog = new Catalog();
+export const library: LibraryState = {
+  historyIds: [],
+  lists: {},
+  favourites: [],
+};
+export const favourites = new Set<string>();
+export const notice = (s: string) => {
+  $("#notice").textContent = s;
+};
+export const useLoop = create(() => ({
+  library: 0,
+  history: 0,
+  art: 0,
+  playback: 0,
+  system: 0,
+}));
+export const useClock = create(() => ({ position: 0, duration: 0 }));
+type Channel = keyof ReturnType<typeof useLoop.getState>;
+const pending = new Set<Channel>();
+export function update(key: Channel) {
+  if (document.hidden) {
+    pending.add(key);
+    return;
+  }
+  useLoop.setState((s) => ({ [key]: s[key] + 1 }));
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  for (const key of pending) update(key);
+  pending.clear();
+});
+export const render = () => update("library");
+export function save() {
+  const state = { ...library, favourites: [...favourites] };
+  write([["state", 0, state]]).catch(() =>
+    notice("Could not save changes. Check available storage."),
+  );
+}
+export const snapshot = (): Backup => ({
+  version: 1,
+  settings: { ...prefs },
+  historyIds: prefs.history ? library.historyIds : [],
+  playlists: Object.entries(library.lists).map(([name, tracks]) => ({
+    name,
+    tracks,
+  })),
+  favourites: [...favourites],
+});
+export function like(t: Track) {
+  t.liked = !t.liked;
+  if (t.liked) favourites.add(t.id);
+  else favourites.delete(t.id);
+  save();
+  render();
+  update("playback");
+}
+export function createList() {
+  const name = prompt("Playlist name")?.trim();
+  if (!name || name in library.lists || name === "Favourites") return;
+  library.lists[name] = [];
+  save();
+  render();
+  return name;
+}
+export function time() {
+  if (document.hidden) return;
+  const { duration, currentTime } = engine.audio;
+  const position = Math.floor(currentTime * 4) / 4;
+  const length = Number.isFinite(duration) ? duration : 0;
+  const prev = useClock.getState();
+  if (position === prev.position && length === prev.duration) return;
+  useClock.setState({ position, duration: length });
+  const progress = length ? Math.floor((1000 * position) / length) / 10 : 0;
+  $("#mini").style.setProperty("--played", progress + "%");
+}
+export const engine = createPlayer({
+  audio: document.querySelector("audio")!,
+  sources: catalog.sources,
+  onTime: time,
+  onChange() {
+    update("playback");
+    time();
+  },
+  onError(message) {
+    player.close();
+    notice(message);
+  },
+  onPlay(t) {
+    if (!prefs.history || library.historyIds[0] === t.id) return;
+    library.historyIds = [
+      t.id,
+      ...library.historyIds.filter((id) => id !== t.id),
+    ].slice(0, 20);
+    save();
+    update("history");
+  },
+});
+engine.onSystemChange = () => update("system");
+export const artwork = covers(catalog, () => {
+  update("art");
+  engine.updateMetadata();
+});
+export const q = engine.queue;
+export function queueChanged() {
+  engine.save();
+  update("playback");
+}

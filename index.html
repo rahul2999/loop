@@ -4,9 +4,9 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Loop</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.png?v=4">
-<link rel="apple-touch-icon" href="icon.png?v=4">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.png?v=4">
+<link rel="apple-touch-icon" href="/icon.png?v=4">
 <link rel="stylesheet" href="src/styles/app.css">
 <link rel="stylesheet" href="src/styles/player.css">
 <link rel="stylesheet" href="src/styles/settings.css">
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="src/styles/library.css">
 <link rel="stylesheet" href="src/styles/motion.css">
 <body>
-<header><strong>Loop</strong><button id="menu" aria-label="Settings" disabled>•••</button></header>
+<header><strong></strong><button id="menu" aria-label="Settings" disabled></button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
 <button hidden id="cancel-import">Stop import</button>
@@ -85,5 +85,5 @@
 <footer><div id="mini"></div><nav></nav></footer>
 <dialog id="player"></dialog>
 <audio preload="metadata" x-webkit-airplay="allow"></audio>
-<script type="module" src="src/main.js"></script>
-<script src="src/offline.js"></script></body></html>
+<script type="module" src="src/main.tsx"></script>
+</body></html>

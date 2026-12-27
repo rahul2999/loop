@@ -2,6 +2,10 @@
 
 ## Preview updates
 
+- Migrated the interface to React, strict TypeScript, Zustand and Vite. Kept the existing storage keys, offline copies, queue format and backup compatibility.
+- Refresh system playback information when audio starts, after handoffs and when returning to the app. Added regression checks for lost session state.
+- Skip visual progress work while hidden, reduce position writes and render a smaller window of large song lists. See [measurements and iPhone checks](docs/playback.md).
+
 - Added swipe-back navigation, mini-player expansion, drag-to-dismiss in Now Playing and transitions that respect Reduce Motion. Going back from an album or playlist restores your place in the list.
 
 - Integrated system playback sessions, interruption handling, Safari’s AirPlay picker and remote command diagnostics. Keep the existing playback element for hidden-page and wireless transitions.

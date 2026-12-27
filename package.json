@@ -1,1 +1,28 @@
-{"name":"loop","private":true,"type":"module","scripts":{"test":"node --test tests/*.mjs"}}
+{
+  "name": "loop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --test tests/*.mjs && vitest run tests/power.test.ts",
+    "test:browser": "playwright test",
+    "format": "biome format --write --indent-style=space src tests scripts sw.js playwright.config.ts tsconfig.json"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "3.15.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}

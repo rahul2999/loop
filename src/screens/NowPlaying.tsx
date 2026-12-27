@@ -1,0 +1,269 @@
+import { useState, useRef, useLayoutEffect, type CSSProperties } from "react";
+import { Action, Icon, Cover, Details } from "../components/Shared.tsx";
+import {
+  engine,
+  q,
+  notice,
+  useLoop,
+  useClock,
+  like,
+  queueChanged,
+} from "../stores/playback.ts";
+import { show, player, playerBack } from "../stores/navigation.ts";
+import { trackMotion, pulse } from "../gestures/motion.ts";
+import { clock, repeatLabel, seek } from "../services/transport.ts";
+import { prefs } from "../settings.ts";
+
+function Timeline() {
+  const pointer = useRef(-1);
+  const { position, duration } = useClock();
+  const [preview, setPreview] = useState<number>();
+  const at = preview ?? position;
+  const style = {
+    "--played": (duration ? (100 * at) / duration : 0) + "%",
+  } as CSSProperties;
+  return (
+    <div className="timeline">
+      <input
+        type="range"
+        aria-label="Playback position"
+        aria-valuetext={clock(at) + (duration ? " of " + clock(duration) : "")}
+        style={style}
+        min="0"
+        max={duration}
+        step=".1"
+        value={at}
+        disabled={!duration}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          seek(
+            engine.audio,
+            e.key === "ArrowLeft" ? -prefs.interval : prefs.interval,
+          );
+        }}
+        onChange={(e) => {
+          const value = e.target.valueAsNumber;
+          if (e.currentTarget.hasPointerCapture(pointer.current))
+            setPreview(value);
+          else engine.audio.currentTime = value;
+        }}
+        onPointerDown={(e) => {
+          pointer.current = e.pointerId;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => setPreview(undefined)}
+        onPointerUp={(e) => {
+          engine.audio.currentTime = e.currentTarget.valueAsNumber;
+          setPreview(undefined);
+        }}
+      />
+      <div className="between">
+        <small id="elapsed">{clock(at)}</small>
+        <small id="remaining">
+          {duration ? "−" + clock(duration - at) : "–:––"}
+        </small>
+      </div>
+    </div>
+  );
+}
+function Toggle({ primary = false }) {
+  const action = engine.audio.paused ? "Play" : "Pause";
+  return (
+    <Action
+      id="toggle"
+      icon={action}
+      label={action}
+      className={primary ? "primary" : undefined}
+      onClick={engine.toggle}
+    />
+  );
+}
+function Next() {
+  return (
+    <Action
+      id="next"
+      label="Next"
+      icon="Next"
+      aria-description="Hold to fast-forward"
+      onClick={() => engine.step(1)}
+    />
+  );
+}
+export function Mini() {
+  useLoop((s) => s.playback);
+  const t = q.track;
+  if (!t) return null;
+  return (
+    <>
+      <Action
+        id="open"
+        label="Now Playing"
+        className="row"
+        onClick={() => show("playing")}
+      >
+        <Cover t={t} kind="mini-art" />
+        <Details t={t} />
+      </Action>
+      <Toggle />
+      <Next />
+    </>
+  );
+}
+function Controls() {
+  return (
+    <div className="controls">
+      <Action
+        id="shuffle"
+        label="Shuffle"
+        className="mode"
+        aria-pressed={q.shuffled}
+        icon="Shuffle"
+        onClick={() => {
+          q.toggleShuffle();
+          queueChanged();
+        }}
+      />
+      <Action
+        id="prev"
+        label="Previous"
+        icon="Previous"
+        aria-description="Hold to rewind"
+        onClick={() => engine.step(-1)}
+      />
+      <Toggle primary />
+      <Next />
+      <Action
+        id="repeat"
+        label={repeatLabel(q.repeat)}
+        className="mode"
+        aria-pressed={!!q.repeat}
+        icon="Repeat"
+        onClick={() => {
+          q.repeat = (q.repeat + 1) % 3;
+          queueChanged();
+        }}
+      >
+        {q.repeat === 2 && <span className="one">1</span>}
+      </Action>
+    </div>
+  );
+}
+function sleepLabel(deadline: number) {
+  if (deadline === -1) return "End of track";
+  if (!deadline) return "Sleep";
+  return new Date(deadline).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+function tint(image: HTMLImageElement) {
+  if (!prefs.tint || !image.isConnected) return;
+  try {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.drawImage(image, 0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    player.style.setProperty(
+      "--tint",
+      "color-mix(in srgb, rgb(" + [r, g, b].join(",") + ") 14%, var(--paper))",
+    );
+  } catch {}
+}
+export function NowPlaying() {
+  const t = q.track;
+  const last = useRef({ track: t, index: q.index });
+  const output = engine.output.status();
+  useLayoutEffect(() => {
+    if (last.current.track !== t)
+      trackMotion(
+        player.querySelector(".hero"),
+        player.querySelector(".info"),
+        q.index < last.current.index ? -1 : 1,
+      );
+    last.current = { track: t, index: q.index };
+    player.style.removeProperty("--tint");
+    const img = player.querySelector<HTMLImageElement>(".hero img");
+    if (img?.complete) tint(img);
+    return () => {
+      player.style.removeProperty("--tint");
+    };
+  }, [t, prefs.tint]);
+  if (!t) return null;
+  return (
+    <>
+      <div className="top">
+        <Action
+          id="close"
+          label="Collapse"
+          icon="Collapse"
+          onClick={() => playerBack()}
+        />
+        <b>Now Playing</b>
+        <Action
+          id="options"
+          label="Song options"
+          icon="More"
+          onClick={() => show("options", t)}
+        />
+      </div>
+      <Cover t={t} kind="hero" onLoad={tint} />
+      <div className="between">
+        <div className="info">
+          <Details t={t} />
+        </div>
+        <Action
+          id="heart"
+          label="Favourite"
+          aria-pressed={!!t.liked}
+          onClick={(e) => {
+            like(t);
+            pulse(e.currentTarget.querySelector("svg"));
+          }}
+        >
+          <Icon name="Favourite" fill={t.liked} />
+        </Action>
+      </div>
+      <Timeline key={t.id} />
+      <Controls />
+      <div className={"tools" + (output.visible ? " with-route" : "")}>
+        <Action
+          id="timer"
+          icon="Timer"
+          label="Sleep timer"
+          className="inline"
+          onClick={() => show("timer")}
+        >
+          {sleepLabel(engine.deadline)}
+        </Action>
+        {output.visible && (
+          <Action
+            id="route"
+            label={
+              output.wireless
+                ? "AirPlay active. Choose output"
+                : "Choose AirPlay output"
+            }
+            icon="AirPlay"
+            className="route"
+            aria-pressed={output.wireless}
+            onClick={() => {
+              if (!engine.output.show()) {
+                player.close();
+                notice("Choose an audio output in Control Centre.");
+              }
+            }}
+          />
+        )}
+        <Action
+          id="queue"
+          label="Queue"
+          icon="Queue"
+          className="inline"
+          onClick={() => show("queue")}
+        >
+          Queue <span className="count">{q.items.length - q.index - 1}</span>
+        </Action>
+      </div>
+    </>
+  );
+}

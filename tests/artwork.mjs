@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { metadata } from "../src/library/metadata.js";
-import { Catalog } from "../src/library/catalog.js";
-import { maxPicture } from "../src/library/artwork.js";
+import { metadata } from "../src/library/metadata.ts";
+import { Catalog } from "../src/library/catalog.ts";
+import { maxPicture } from "../src/library/artwork.ts";
 
 const png = Buffer.from("89504e470d0a1a0a", "hex"),
   jpeg = Buffer.from("ffd8ffc00011ffd9", "hex");

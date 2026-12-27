@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {
   clock,
   seek,
-  transport,
+  repeatLabel,
   connectTransport,
-} from "../src/ui/transport.js";
+} from "../src/services/transport.ts";
 test("long tracks, seek bounds and repeat-one indicator", () => {
   assert.equal(clock(3661), "1:01:01");
   const audio = { currentTime: 2, duration: 10 };
@@ -13,7 +13,7 @@ test("long tracks, seek bounds and repeat-one indicator", () => {
   assert.equal(audio.currentTime, 0);
   seek(audio, 20);
   assert.ok(audio.currentTime < 10 && audio.currentTime > 9);
-  assert.match(transport({ repeat: 2, shuffled: true }, "Pause"), /Repeat one/);
+  assert.match(repeatLabel(2), /Repeat one/);
 });
 test("a hold scans without also skipping and a short press still clicks", async () => {
   globalThis.window = globalThis.document = new EventTarget();

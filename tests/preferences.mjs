@@ -1,10 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { change, prefs, validate, defaults, compare } from "../src/settings.js";
-import { metadata } from "../src/library/metadata.js";
-import { playable, isAudio, accept } from "../src/library/formats.js";
-import { readFileSync, readdirSync } from "node:fs";
-
+import { change, prefs, validate, defaults, compare } from "../src/settings.ts";
+import { metadata } from "../src/library/metadata.ts";
+import { playable, isAudio, accept } from "../src/library/formats.ts";
 test("preferences survive reload and reject invalid backup values", async () => {
   let saved;
   globalThis.localStorage = {
@@ -12,7 +10,7 @@ test("preferences survive reload and reject invalid backup values", async () => 
     getItem: () => saved,
   };
   assert.ok(change({ fade: 6, theme: "Dark", history: false, sort: "Artist" }));
-  const { prefs: restored } = await import("../src/settings.js?reload");
+  const { prefs: restored } = await import("../src/settings.ts?reload");
   assert.deepEqual(restored, prefs);
   assert.equal(restored.fade, 6);
   assert.ok(compare({ artist: "A" }, { artist: "Z" }) < 0);
@@ -21,16 +19,6 @@ test("preferences survive reload and reject invalid backup values", async () => 
     defaults,
   );
   change(defaults);
-});
-test("the offline cache and readiness probe cover every module and stylesheet", () => {
-  for (const filename of readdirSync("src", { recursive: true })) {
-    if (!/\.(js|css)$/.test(filename)) continue;
-    for (const file of ["src/offline.js", "sw.js"])
-      assert.ok(
-        readFileSync(file, "utf8").includes("src/" + filename),
-        filename,
-      );
-  }
 });
 test("folder and file input share a format list, and normalise generic MIME types", async () => {
   for (const ext of [

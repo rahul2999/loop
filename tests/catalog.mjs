@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Catalog, groupBy, search, ordered } from "../src/library/catalog.js";
+import { Catalog, groupBy, search, ordered } from "../src/library/catalog.ts";
 import {
   allowed,
   scanDirectory,
   folderSelection,
   ingest,
   saveSidecar,
-} from "../src/library/folders.js";
-import { prefs } from "../src/settings.js";
-import { metadata } from "../src/library/metadata.js";
+} from "../src/library/folders.ts";
+import { prefs } from "../src/settings.ts";
+import { metadata } from "../src/library/metadata.ts";
 
 const data = [
   {

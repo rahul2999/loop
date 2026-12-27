@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { direction, completes } from "../src/ui/gestures.js";
-import { enter, drag, settle, dismiss, finishBack } from "../src/ui/motion.js";
+import { direction, completes } from "../src/gestures/gestures.ts";
+import {
+  enter,
+  drag,
+  settle,
+  dismiss,
+  finishBack,
+} from "../src/gestures/motion.ts";
 
 test("tiny movement and diagonal scrolling cannot select a directional gesture", () => {
   assert.equal(direction(4, 7), null);

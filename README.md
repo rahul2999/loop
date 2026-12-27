@@ -68,14 +68,19 @@ The **Import files** action copies files without uploading them or modifying ori
 
 GitHub Pages serves the static assets. Browser storage is shared by origin, so other code hosted on the same origin could access it. Use a dedicated HTTPS origin for isolation.
 
-## Run locally
+## Development
+
+Loop uses React and strict TypeScript, with Zustand for UI updates and Vite for the production bundle. The audio engine lives outside React. See [playback and energy checks](docs/playback.md) for measurements and remaining device tests.
+
+Use Node.js 24 in a Git checkout.
 
 ```sh
 git clone https://github.com/rahul2999/loop.git
 cd loop
-python3 -m http.server 8000 --bind 127.0.0.1
+npm ci
+npm run dev
 ```
 
-Visit [localhost](http://localhost:8000/). No package installation or build is required. Use HTTPS for device testing. The source tree displays “Local development”. In a clean checkout, run `node scripts/build.mjs` to produce a stamped site in `dist/`. The Pages workflow runs tests and builds from the checked-out Git commit.
+Visit the local address printed by Vite. Development mode does not install the offline cache. Run `npm run build` then `npx vite preview` for the offline build. Use HTTPS for device testing. The Pages workflow runs strict type checks, unit tests and browser tests before publishing.
 
 [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)

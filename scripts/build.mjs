@@ -1,17 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, cpSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { build as vite } from "vite";
 
-export function build(sha, instant, out = "dist") {
+export async function build(sha, instant, out = "dist") {
   if (!/^[0-9a-f]{40}$/.test(sha))
     throw Error("Expected the source commit SHA");
   const iso = new Date(instant).toISOString();
   const timestamp = iso.slice(0, 19).replace("T", " ") + " UTC";
   const folder = "releases/" + sha;
-  const cache = "loop-shell-" + sha;
-  const read = (path) => readFileSync(path, "utf8");
-  const write = (path, value) => writeFileSync(join(out, path), value);
   const version =
     '<a aria-label="View commit ' +
     sha.slice(0, 8) +
@@ -24,22 +22,35 @@ export function build(sha, instant, out = "dist") {
     '">' +
     timestamp +
     "</time>";
-  mkdirSync(join(out, folder), { recursive: true });
-  cpSync("src", join(out, folder, "src"), { recursive: true });
-  for (const asset of ["icon.png", "manifest.webmanifest"])
-    cpSync(asset, join(out, asset));
-  const html = read("index.html")
-    .replace("Local development", version)
-    .replaceAll('"src/', '"' + folder + "/src/");
+  await vite({
+    base: "./",
+    logLevel: "warn",
+    define: { "import.meta.env.VITE_LOOP_VERSION": JSON.stringify(sha) },
+    build: {
+      outDir: out,
+      emptyOutDir: true,
+      assetsDir: folder,
+      target: "safari16",
+      assetsInlineLimit: 0,
+    },
+  });
+  const file = join(out, "index.html");
+  const html = readFileSync(file, "utf8").replace("Local development", version);
   if (!html.includes(version)) throw Error("Missing version placeholder");
-  write("index.html", html);
-  for (const path of ["sw.js", "src/offline.js"]) {
-    const code = read(path)
-      .replaceAll("loop-shell-local", cache)
-      .replaceAll("src/", folder + "/src/");
-    if (!code.includes(cache)) throw Error("Missing cache name");
-    write(path === "sw.js" ? path : folder + "/" + path, code);
-  }
+  writeFileSync(file, html);
+  const files = readdirSync(join(out, folder)).map(
+    (name) => "./" + folder + "/" + name,
+  );
+  const assets = [
+    "./index.html",
+    "./manifest.webmanifest",
+    "./icon.png?v=4",
+    ...files,
+  ];
+  const code = readFileSync("sw.js", "utf8")
+    .replace("loop-shell-local", "loop-shell-" + sha)
+    .replace("LOOP_ASSETS", JSON.stringify(assets));
+  writeFileSync(join(out, "sw.js"), code);
 }
 if (
   process.argv[1] &&
@@ -52,5 +63,5 @@ if (
   )
     .trim()
     .split(" ");
-  build(sha, time);
+  await build(sha, time);
 }

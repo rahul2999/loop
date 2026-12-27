@@ -1,28 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { readFileSync, existsSync } from "node:fs";
-test("offline navigation and modules resolve from the installed cache", async () => {
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { build } from "../scripts/build.mjs";
+test("every bundled module, stylesheet and app icon resolves offline", async (t) => {
+  const out = mkdtempSync(join(tmpdir(), "loop-"));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  await build("1".repeat(40), "2026-12-01T10:10:10Z", out);
+  const scope = "https://example.org/loop/";
   const handlers = {},
     assets = new Set(),
     cache = {
       addAll: async (paths) => {
-        for (const request of paths) {
-          const path = request.url.replace("https://example.org/loop/", "./");
-          assert.ok(existsSync(path.split("?")[0]), path);
-          assets.add(path);
-        }
+        for (const req of paths) assets.add(req.url.split("?")[0]);
       },
       match: (key) =>
-        assets.has(key.url?.replace("https://example.org/loop/", "./") ?? key)
-          ? "cached"
-          : null,
+        assets.has(new URL(key.url || key, scope).href) ? "cached" : null,
     };
-  vm.runInNewContext(readFileSync("sw.js", "utf8"), {
+  vm.runInNewContext(readFileSync(join(out, "sw.js"), "utf8"), {
     URL,
     Request,
     self: {
-      registration: { scope: "https://example.org/loop/" },
+      registration: { scope },
       addEventListener: (type, fn) => (handlers[type] = fn),
     },
     caches: { open: async () => cache },
@@ -33,22 +34,18 @@ test("offline navigation and modules resolve from the installed cache", async ()
   let job;
   handlers.install({ waitUntil: (p) => (job = p) });
   await job;
-  for (const [mode, path] of [
-    ["navigate", "?source=home"],
-    ["cors", "src/main.js"],
-    ["cors", "src/player/controller.js"],
-    ["cors", "src/player/queue.js"],
-    ["cors", "src/ui/player.js"],
-    ["cors", "src/ui/transport.js"],
-    ["cors", "src/styles/player.css"],
-    ["cors", "icon.png?v=4"],
-    ["cors", "src/library/playlist.js"],
-    ["cors", "src/offline.js"],
-  ]) {
+  const paths = readdirSync(out, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile() && f.name !== "sw.js")
+    .map((f) => join(f.parentPath, f.name).slice(out.length + 1));
+  for (const path of ["?source=home", ...paths]) {
     handlers.fetch({
-      request: { mode, url: "https://example.org/loop/" + path, method: "GET" },
+      request: {
+        mode: path.startsWith("?") ? "navigate" : "cors",
+        url: scope + path,
+        method: "GET",
+      },
       respondWith: (p) => (job = p),
     });
-    assert.equal(await job, "cached");
+    assert.equal(await job, "cached", path);
   }
 });

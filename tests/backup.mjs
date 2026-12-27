@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { archive, unpack, playbackSnapshot } from "../src/library/backup.js";
-import { artworkVersion } from "../src/library/artwork.js";
-import { defaults } from "../src/settings.js";
+import { archive, unpack, playbackSnapshot } from "../src/library/backup.ts";
+import { artworkVersion } from "../src/library/artwork.ts";
+import { defaults } from "../src/settings.ts";
 
 const state = {
   version: 1,

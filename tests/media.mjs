@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mediaControls } from "../src/player/media.js";
-import { audioOutput } from "../src/player/output.js";
+import { mediaControls } from "../src/engine/media.ts";
+import { audioOutput } from "../src/engine/output.ts";
 
 function harness(unsupported = []) {
   const handlers = new Map(),

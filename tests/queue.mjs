@@ -1,4 +1,4 @@
-import { Queue } from "../src/player/queue.js";
+import { Queue } from "../src/engine/queue.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 const songs = ["a", "b", "c", "d"].map((id) => ({ id }));
