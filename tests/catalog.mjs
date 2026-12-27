@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Catalog, groupBy, search, ordered } from "../src/library/catalog.ts";
+import { letterStops } from "../src/library/letters.ts";
 import {
   allowed,
   scanDirectory,
@@ -186,4 +187,21 @@ test("track and disc tags support number/total notation", async () => {
   );
   assert.equal(t.disc, 2);
   assert.equal(t.number, 3);
+});
+
+test("letter shortcuts preserve sort direction, fold accents and group numbers", () => {
+  const names = ["99", "03", "Élan", "else", ...Array(16).fill("Zed")];
+  const stops = (values) => letterStops(values, (name) => name);
+  assert.deepEqual(stops(names), [
+    { letter: "#", index: 0 },
+    { letter: "E", index: 2 },
+    { letter: "Z", index: 4 },
+  ]);
+  assert.deepEqual(stops(names.toReversed()), [
+    { letter: "Z", index: 0 },
+    { letter: "E", index: 16 },
+    { letter: "#", index: 18 },
+  ]);
+  assert.deepEqual(stops(names.slice(0, 12)), []);
+  assert.deepEqual(stops(Array(60).fill("Only")), []);
 });

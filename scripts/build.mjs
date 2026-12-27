@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build as vite } from "vite";
+import { paths } from "../src/components/paths.ts";
 
 export async function build(sha, instant, out = "dist") {
   if (!/^[0-9a-f]{40}$/.test(sha))
@@ -10,18 +11,21 @@ export async function build(sha, instant, out = "dist") {
   const iso = new Date(instant).toISOString();
   const timestamp = iso.slice(0, 19).replace("T", " ") + " UTC";
   const folder = "releases/" + sha;
-  const version =
-    '<a aria-label="View commit ' +
-    sha.slice(0, 8) +
-    ' on GitHub" href="https://github.com/rahul2999/loop/commit/' +
-    sha +
-    '" target="_blank" rel="noopener noreferrer">' +
-    sha.slice(0, 8) +
-    '</a><time datetime="' +
-    iso +
-    '">' +
-    timestamp +
-    "</time>";
+  const day = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+  const id = sha.slice(0, 8);
+  const version = `
+    <a class="rosette" aria-label="View commit ${id} on GitHub" href="https://github.com/rahul2999/loop/commit/${sha}" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths.Mark}"/></svg>
+      <span>${id}</span>
+    </a>
+    <time datetime="${iso}" title="${timestamp}">
+      <span>${day}</span> ${timestamp.slice(11)}
+    </time>`;
   await vite({
     base: "./",
     logLevel: "warn",

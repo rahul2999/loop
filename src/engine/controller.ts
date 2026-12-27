@@ -51,7 +51,6 @@ export function createPlayer({
   const media = mediaControls({
     element: () => audio,
     track: () => loaded,
-    interval: () => prefs.interval,
     changed: () => systemChanged(),
     recover() {
       if (!audio.paused) mix.wake();

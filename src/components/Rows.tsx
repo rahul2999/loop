@@ -1,19 +1,28 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type ReactNode,
+} from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { LetterIndex } from "./LetterIndex.tsx";
+import type { LetterStop } from "../library/letters.ts";
+
+type ListProps = {
+  count: number;
+  row: (i: number) => ReactNode;
+  layout?: "songs" | "groups" | "albums";
+  stops?: LetterStop[];
+};
 
 // Preserve natural document scrolling and measure variable-height rows.
 // Keyboard users can switch to an ordinary list with incremental batches.
 export function Rows({
-  count,
-  row,
   initial = 60,
-  virtual = false,
-}: {
-  count: number;
-  row: (i: number) => ReactNode;
-  initial?: number;
-  virtual?: boolean;
-}) {
+  ...props
+}: ListProps & { initial?: number }) {
+  const { count, row, layout, stops } = props;
   const [limit, setLimit] = useState(initial);
   const [all, setAll] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
@@ -28,14 +37,14 @@ export function Rows({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [limit, count, all]);
-  if (virtual && count > 200 && !all)
+  }, [limit, count, all, stops?.length]);
+  if (layout && (count > 200 || stops?.length) && !all)
     return (
       <>
         <button className="accessible-list" onClick={() => setAll(true)}>
           Use paged list
         </button>
-        <WindowRows count={count} row={row} />
+        <WindowRows {...props} />
       </>
     );
   return (
@@ -53,50 +62,89 @@ export function Rows({
     </>
   );
 }
-function WindowRows({
-  count,
-  row,
-}: {
-  count: number;
-  row: (i: number) => ReactNode;
-}) {
+function WindowRows({ count, row, layout, stops }: ListProps) {
+  const grid = layout === "albums";
+  const columns = grid ? 2 : 1;
   const list = useRef<HTMLDivElement>(null);
-  const [margin, setMargin] = useState(0);
-  useEffect(() => {
-    const measure = () => setMargin(list.current?.offsetTop || 0);
+  // Before the first measurement, allow enough height to restore a deep scroll
+  // position on Back. Otherwise the browser clamps it to a short, empty grid.
+  const [metrics, setMetrics] = useState({
+    margin: 0,
+    top: 0,
+    width: window.innerWidth,
+  });
+  useLayoutEffect(() => {
+    const header = document.querySelector("header")!;
+    const node = list.current!;
+    const measure = () => {
+      const margin = Math.round(node.getBoundingClientRect().top + scrollY);
+      const top = header.offsetHeight;
+      const width = node.clientWidth;
+      setMetrics((old) =>
+        old.margin === margin && old.top === top && old.width === width
+          ? old
+          : { margin, top, width },
+      );
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    observer.observe(header);
+    observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  const compact = document.documentElement.classList.contains("compact");
+  const estimate = grid
+    ? Math.round(metrics.width / 2) + 63
+    : compact
+      ? 52
+      : layout === "groups"
+        ? 76
+        : 64;
   const virtual = useWindowVirtualizer({
-    count,
-    estimateSize: () =>
-      document.documentElement.classList.contains("compact") ? 52 : 64,
-    overscan: 9,
-    scrollMargin: margin,
+    count: Math.ceil(count / columns),
+    estimateSize: () => estimate,
+    overscan: grid ? 3 : 9,
+    scrollMargin: metrics.margin,
+    scrollPaddingStart: metrics.top,
   });
+  useLayoutEffect(() => {
+    virtual.measure();
+  }, [estimate, virtual]);
   return (
-    <div
-      ref={list}
-      style={{ height: virtual.getTotalSize(), position: "relative" }}
-    >
-      {virtual.getVirtualItems().map((item) => (
-        <div
-          key={item.key}
-          data-index={item.index}
-          ref={virtual.measureElement}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            transform: "translateY(" + (item.start - margin) + "px)",
-          }}
-        >
-          {row(item.index)}
-        </div>
-      ))}
-    </div>
+    <>
+      {stops?.length ? (
+        <LetterIndex
+          stops={stops}
+          jump={(i) =>
+            virtual.scrollToIndex(Math.floor(i / columns), { align: "start" })
+          }
+        />
+      ) : null}
+      <div
+        ref={list}
+        className="window-rows"
+        style={{ height: virtual.getTotalSize() }}
+      >
+        {virtual.getVirtualItems().map((item) => {
+          const start = item.index * columns;
+          return (
+            <div
+              key={item.key}
+              data-index={item.index}
+              className={grid ? "album-pair" : undefined}
+              ref={virtual.measureElement}
+              style={{
+                transform:
+                  "translateY(" + (item.start - metrics.margin) + "px)",
+              }}
+            >
+              {row(start)}
+              {grid && start + 1 < count && row(start + 1)}
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }

@@ -80,7 +80,7 @@ export function gestures({
   function context(target: Element): Area | undefined {
     if (
       target.closest(
-        'input,select,textarea,a,[contenteditable],.timeline,.controls,.tools,.shelf,[data-do="heart"],[data-do="toggle"],[data-do="next"],[data-do="prev"]',
+        'input,select,textarea,a,[contenteditable],.letter-index,.timeline,.controls,.tools,.shelf,[data-do="heart"],[data-do="toggle"],[data-do="next"],[data-do="prev"]',
       )
     )
       return;

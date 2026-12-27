@@ -14,7 +14,7 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 
 ## Which version is running?
 
-Open **Settings → About Loop**. The eight-character link opens the exact source commit. The time beside it is the commit time in UTC. Both are saved with the app and work offline, although opening the link requires a connection.
+Open **Settings → About Loop**. Tap the silver rosette to open the exact source commit on GitHub. The eight characters on the rosette identify the running version. Its date and time appear below in UTC. The version and timestamp are available offline. The link requires a connection.
 
 To pick up an update, open Loop online and let the new version download. Close all Loop windows, then reopen the app. Your imported music stays in place.
 
@@ -47,6 +47,8 @@ Open the gear to change appearance, EQ, speed, crossfade, artwork swipes, sortin
 Tap **+ → Open folder** in Library to add more songs. Download cloud files before going offline. Under **Settings → Storage & backup**, you can keep linked tracks offline, reconnect a saved folder or forget it. Where write access is available, **Save settings in folder** writes a private snapshot to `Loop/settings.json`. [Learn how folder connections work](docs/settings.md#keep-a-folder-available).
 
 ## Find your music
+
+In alphabetically sorted lists with at least 20 entries and multiple initials, tap or slide along the letters on the right to jump. Only populated initials appear. The index follows the selected sort field and direction. Use **#** for numbers and other initials outside A–Z. On a keyboard, focus the index and type a letter or use the arrow keys.
 
 Tap the **Recently Played** heading in Library to browse your listening history. If history is off or empty, the shelf shows **Recently Added**.
 

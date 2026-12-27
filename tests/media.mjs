@@ -48,7 +48,6 @@ function harness(unsupported = []) {
       stop: () => calls.push("stop"),
       step: (n) => calls.push(n),
     },
-    interval: () => 10,
     interrupt: () => calls.push("interruption"),
   });
   controls.configure(true);
@@ -99,14 +98,33 @@ test("remote controls and Now Playing follow the active track, including album a
   assert.equal(mediaSession.playbackState, "paused");
   assert.equal(positions.at(-1).duration, 30);
 });
-test("scrubbing clamps positions, respects seek offsets and falls back if fast seek fails", () => {
+test("Previous and Next keep their slots across track changes, recovery and re-enabling controls", () => {
+  const { controls, handlers, state, calls } = harness();
+  function check() {
+    for (const key of ["seekbackward", "seekforward"]) {
+      assert.equal(handlers.get(key), null, key + " must be cleared");
+      assert.ok(!controls.status.actions.includes(key));
+    }
+    const position = state.audio.currentTime;
+    handlers.get("previoustrack")();
+    handlers.get("nexttrack")();
+    assert.deepEqual(calls.splice(0), [-1, 1]);
+    assert.equal(state.audio.currentTime, position);
+  }
+  check();
+  state.track = { title: "Next song" };
+  controls.playing();
+  controls.refresh();
+  check();
+  controls.configure(false);
+  assert.ok([...handlers.values()].every((v) => v === null));
+  controls.configure(true);
+  check();
+});
+test("scrubbing clamps positions and falls back if fast seek fails", () => {
   const { handlers, state, controls, positions } = harness();
-  handlers.get("seekbackward")({});
+  handlers.get("seekto")({ seekTime: -7 });
   assert.equal(state.audio.currentTime, 0);
-  handlers.get("seekforward")({ seekOffset: 7 });
-  assert.equal(state.audio.currentTime, 7);
-  handlers.get("seekforward")();
-  assert.equal(state.audio.currentTime, 17);
   state.audio.fastSeek = (value) => {
     state.audio.currentTime = value - 1;
   };
@@ -120,7 +138,7 @@ test("scrubbing clamps positions, respects seek offsets and falls back if fast s
   handlers.get("seekto")({ seekTime: NaN });
   assert.equal(state.audio.currentTime, 90);
   state.audio.duration = Infinity;
-  handlers.get("seekbackward")();
+  handlers.get("seekto")({ seekTime: 2 });
   assert.equal(state.audio.currentTime, 90);
   controls.sync();
   assert.equal(positions.at(-1), undefined);
@@ -138,6 +156,7 @@ test("interruption updates playback state without forcing a restart", () => {
 });
 test("missing APIs and unsupported actions do not prevent other controls, disabling clears state", () => {
   const { controls, handlers, mediaSession, positions, calls } = harness([
+    "seekbackward",
     "stop",
     "seekto",
     "art",

@@ -266,6 +266,8 @@ main .liked-tile {
 }
 .categories .row:not(:last-child)::after,
 .song:not(:last-child)::after,
+.window-rows .song::after,
+.collection .window-rows .row::after,
 .collection .row:not(:last-child)::after {
   content: "";
   height: 1px;
@@ -328,7 +330,8 @@ main .cover:after {
   border: 1px solid #80808020;
   border-radius: inherit;
 }
-.albums {
+.albums,
+.album-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 21px 15px;
@@ -454,7 +457,8 @@ main .cover:after {
   font-size: 0.9375rem;
 }
 @media (max-width: 350px) {
-  .albums {
+  .albums,
+  .album-pair {
     gap: 16px 10px;
   }
   .bar button {
@@ -469,4 +473,92 @@ main .cover:after {
   min-height: 0;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.window-rows {
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.window-rows > [data-index] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+.collection .window-rows .row::after {
+  left: 69px;
+}
+.compact .window-rows :is(.song, .row)::after {
+  left: 46px;
+}
+.album-pair {
+  padding-bottom: 21px;
+}
+body:has(> .letter-index) main {
+  padding-right: 24px;
+}
+.letter-index {
+  --foot: 92px;
+  position: fixed;
+  z-index: 2;
+  right: max(0px, 50% - 240px);
+  top: calc(var(--safe-top) + 62px);
+  bottom: calc(var(--safe-bottom) + var(--foot));
+  margin-block: auto;
+  max-height: calc(var(--usable) - var(--foot) - 62px);
+  width: 44px;
+  padding-left: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 680;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+body:has(#mini:not(:empty)) .letter-index {
+  --foot: 152px;
+}
+.letter-index span {
+  pointer-events: none;
+}
+.letter-index b {
+  position: absolute;
+  right: 52px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  background: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 27px;
+  border-radius: 19px;
+}
+@media (max-height: 520px) {
+  .letter-index {
+    font-size: 10px;
+  }
+  .letter-index span:nth-child(even) {
+    font-size: 0;
+  }
+  .letter-index span:nth-child(even)::after {
+    content: "";
+    display: block;
+    height: 2px;
+    width: 2px;
+    border-radius: 50%;
+    background: currentColor;
+  }
 }

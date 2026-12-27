@@ -13,7 +13,7 @@ During playback, existing time updates let Loop check for missing session state 
 - While hidden, playback updates leave React, CSS progress and artwork animations idle. Screen changes are delivered when the page becomes visible. Automatic cover repairs wait for the page to return.
 - The default path uses native audio. When the current element must be reused, Loop can hold the next local URL without running another decoder. Crossfade needs two elements and only starts in the foreground. Web Audio remains disconnected until effects are requested. Disabling effects bypasses filters and compression. Once routed, the element uses Web Audio for the rest of that session.
 - A small position record is written every 30 seconds of progress and on pause, seek, interruption or hiding the page if the position changed. A forced termination can lose the latest interval. Disabling Remember position disables these checkpoints.
-- With more than 200 results, song lists render the visible rows and a small buffer. Keyboard users can focus **Use paged list** to switch back to incremental batches.
+- Indexed lists and song or collection views with more than 200 results render the visible rows and a small buffer. Letter jumps use virtual row positions, including pairs of albums. Keyboard users can focus **Use paged list** to switch back to incremental batches.
 
 ## Reproducible checks
 

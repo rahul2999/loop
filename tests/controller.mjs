@@ -201,6 +201,14 @@ test("a locked screen can advance the preloaded queue on the original audio elem
   assert.equal(engine.queue.index, 1);
   assert.equal(session.metadata.title, "Two");
   assert.equal(session.playbackState, "playing");
+  sources.set("b", new Blob());
+  handlers.previoustrack();
+  await tick();
+  assert.equal(session.metadata.title, "One");
+  handlers.nexttrack();
+  await tick();
+  assert.equal(session.metadata.title, "Two");
+  assert.equal(engine.audio, audio);
   handlers.pause();
   assert.equal(audio.paused, true);
   assert.equal(session.playbackState, "paused");

@@ -45,6 +45,8 @@ Respect safe-area insets. Reserve the actual height of both bottom bars in scrol
 5. **Recently Added** orders tracks by import time, newest first.
 6. **Favourites** gives direct access to liked songs.
 
+For alphabetically sorted songs, search results, artists, albums and genres with at least 20 entries and more than one initial, show a right-edge letter index. Point to the first match in the current sort direction. Keep manual playlist order, album track order and chronological views intact. Reserve space for the mini-player and the row controls.
+
 Below the group, show **Recently Played** as a horizontal shelf of square covers. Keep the song title and artist above the mini-player on standard iPhones. Tap a cover to play or the heading to open the full list. Show **Recently Added** if listening history is disabled or empty.
 
 The [Settings](settings.md) screen groups folder selection, file imports and backups under Storage & backup. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
@@ -64,6 +66,8 @@ In the expanded player, place the square cover between 24 px gutters. Show queue
 | Repeat | Cycle off, all and one. Show a 1 for repeat-one. Manual Next still advances |
 
 Song options and the sleep timer appear as short bottom sheets over the player. Keep the underlying player mounted. Drag the sheet heading down, tap outside or use the close button to return.
+
+Keep Previous and Next available to system controls and AirPods. Support absolute timeline scrubbing while keeping relative time jumps in the app. Check the Lock Screen, Control Centre and expanded Dynamic Island after playback changes.
 
 Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Hide unavailable volume and route controls. Keep Queue accessible when output selection is handled by iOS.
 

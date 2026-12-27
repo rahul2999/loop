@@ -59,7 +59,7 @@ Loop reads embedded pictures up to 16 MiB. It does not fetch image links or use 
 
 Launch Loop from its Home Screen icon. Start an imported song and leave **Settings → Controls → Media controls** on. Choose AirPods in Control Centre. Loop does not need microphone access or Bluetooth pairing permission.
 
-Loop registers play, pause, previous, next, stop, scrubbing and relative seeking individually with the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession). The browser may accept only a subset. The Previous command follows your setting. Relative seeking uses your chosen interval if the system does not supply one.
+Loop requests **Previous** and **Next** alongside Play, Pause, Stop and timeline scrubbing through the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession). It clears relative skip commands because iOS can show 10-second jumps in the track button positions. The browser may accept only a subset. **Previous button** controls whether Previous restarts the song after three seconds or always goes back. **In-app seek interval** applies when you hold a transport button or use the arrow keys on Loop’s timeline.
 
 Loop publishes the title, artist, album, available artwork, playback speed, elapsed time and duration. iOS decides whether and how to display Now Playing on the Lock Screen, in Control Centre and in the Dynamic Island. Loop is a web app. It does not create a custom native Live Activity or access AirPods sensors.
 
@@ -68,7 +68,7 @@ On supporting browsers Loop requests the playback [audio session](https://develo
 ### Check your iPhone
 
 1. Import two local songs with different covers. Enable preloading and turn off crossfade and sound effects for the first test.
-2. Play the first song, lock the screen and check its title, artist, cover and progress. Try pausing and resuming with AirPods. Use next and previous if supported by your model.
+2. Play the first song, lock the screen and check its title, artist, cover and progress. Look for Previous and Next beside Play. Check for the same controls in Control Centre and the expanded Dynamic Island. Try pausing and resuming with AirPods. Use next and previous if supported by your model.
 3. Scrub on the Lock Screen and compare the position in Loop. On a supported iPhone, check the Dynamic Island while another app is open.
 4. Leave the screen locked through a track change. Check the new cover, duration and active audio output. Repeat in airplane mode with Bluetooth enabled and the songs stored offline.
 5. After a call, check that Loop respects the system pause state. Open **Settings → Controls → System playback** to check the registered commands, audio session and last remote action received this session. The browser may handle some commands itself.

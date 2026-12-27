@@ -54,10 +54,10 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
     [
       ["swipe", "Swipe artwork to skip"],
       ["previous", "Previous button"],
-      ["interval", "Seek interval"],
+      ["interval", "In-app seek interval"],
       ["remote", "Media controls"],
     ],
-    "Hold Previous or Next to seek. Media controls share track information with the system and handle supported AirPods and Lock Screen commands.",
+    "Hold Previous or Next in Loop to seek. Media controls share track details with iOS and request Previous and Next on the Lock Screen and AirPods.",
   ],
   [
     "Library",
@@ -133,8 +133,6 @@ function System() {
     nexttrack: "Next",
     previoustrack: "Previous",
     seekto: "Scrub",
-    seekforward: "Forward",
-    seekbackward: "Rewind",
   };
   const names = status.actions.map((action) => labels[action]);
   const value = !status.supported

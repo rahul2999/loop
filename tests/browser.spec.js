@@ -169,8 +169,14 @@ async function exercise() {
   );
   await click("#menu");
   await click('[data-section="3"]');
-  if (!$("#system-actions").textContent.includes("Next"))
-    throw Error("Media commands not registered");
+  function checkTrackCommands() {
+    const actions = $("#system-actions").textContent.split(" · ");
+    for (const command of ["Previous", "Next", "Scrub"])
+      if (!actions.includes(command)) throw Error("Missing " + command);
+    if (actions.includes("Forward") || actions.includes("Rewind"))
+      throw Error("Relative skip commands can displace track buttons");
+  }
+  checkTrackCommands();
   await click("[data-key=remote]");
   if (navigator.mediaSession.metadata !== null) throw Error("Stale metadata");
   await click("[data-key=remote]");
@@ -178,6 +184,7 @@ async function exercise() {
     () => navigator.mediaSession.metadata?.title === "silence",
     "Re-enable media controls",
   );
+  checkTrackCommands();
   await click("#done");
   await click("[data-do=open]");
   await wait(
@@ -459,4 +466,116 @@ test("phone safe areas, short menus and the pinned Library title", async ({
   await expect(page.locator("#small-title")).toHaveText("Songs");
   await click("back");
   await expect(page.locator("header")).not.toHaveClass(/compact-title/);
+});
+
+test("About shows the linked commit and UTC date offline without a false update alert", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#offline")).toContainText("ready offline");
+  await expect(page.locator("#update")).toBeEmpty();
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator("#menu").click();
+  await page.locator('[data-section="6"]').click();
+  const link = page.locator("#about .rosette");
+  const sha = (await link.getAttribute("href")).split("/").pop();
+  expect(sha).toMatch(/^[a-f0-9]{40}$/);
+  await expect(link).toHaveText(sha.slice(0, 8));
+  const stamp = page.locator("#about time");
+  const iso = await stamp.getAttribute("datetime");
+  await expect(stamp).toContainText(iso.slice(11, 19) + " UTC");
+  await expect(stamp).toHaveAttribute(
+    "title",
+    iso.slice(0, 19).replace("T", " ") + " UTC",
+  );
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page
+      .locator("#settings-body")
+      .evaluate((p) => p.scrollWidth <= p.clientWidth),
+  ).toBe(true);
+});
+
+test("jump by initial on virtual songs, albums and artists without changing playback", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#menu")).toBeEnabled();
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open("loop");
+      req.onsuccess = () => resolve(req.result);
+    });
+    const tx = db.transaction(["tracks"], "readwrite");
+    for (let i = 0; i < 26 * 21; i++) {
+      const letter = String.fromCharCode(65 + Math.floor(i / 21));
+      const id = String(i + 1);
+      tx.objectStore("tracks").put(
+        {
+          id,
+          title: letter + " Song " + ((i % 21) + 1),
+          artist: letter + " Artist " + ((i % 21) + 1),
+          album: letter + " Album " + ((i % 21) + 1),
+          genre: "Pop",
+          size: 100,
+          added: i,
+          artworkVersion: 1,
+        },
+        id,
+      );
+    }
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  });
+  await page.reload();
+  const click = (name) => page.locator('[data-do="' + name + '"]').click();
+  const rail = page.getByRole("slider", { name: "Jump to letter" });
+  const first = page.locator(".letter-index span").first();
+  const item = (text) =>
+    page.getByRole("button", { name: new RegExp("^" + text + " ") });
+  async function touch(letter) {
+    const rect = await rail
+      .getByText(letter, { exact: true })
+      .first()
+      .boundingBox();
+    return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+  }
+  await click("Songs");
+  await expect(rail).toBeVisible();
+  await page.touchscreen.tap(...(await touch("P")));
+  await expect(item("P Song 1")).toBeInViewport();
+  await page.mouse.move(...(await touch("C")));
+  await page.mouse.down();
+  await page.mouse.move(...(await touch("W")));
+  await expect(rail.locator("b")).toHaveText("W");
+  await page.mouse.up();
+  await expect(item("W Song 1")).toBeInViewport();
+  expect(await page.locator(".song").count()).toBeLessThan(60);
+  await page.evaluate(() => scrollTo(0, 0));
+  await click("direction");
+  await expect(first).toHaveText("Z");
+  await rail.press("m");
+  await expect(item("M Song 21")).toBeInViewport();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByLabel("Sort by").selectOption("Date added");
+  await expect(rail).toHaveCount(0);
+  await click("back");
+  await click("Albums");
+  await rail.press("v");
+  await expect(item("V Album 1")).toBeInViewport();
+  await item("V Album 1").click();
+  await expect(rail).toHaveCount(0);
+  await click("back");
+  await expect(item("V Album 1")).toBeInViewport();
+  await click("back");
+  await click("Artists");
+  await rail.press("t");
+  await expect(item("T Artist 1")).toBeInViewport();
+  await click("back");
+  await click("Recently Added");
+  await expect(rail).toHaveCount(0);
+  await expect(page.locator("audio")).toHaveJSProperty("paused", true);
 });

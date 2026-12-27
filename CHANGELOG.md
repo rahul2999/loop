@@ -2,6 +2,10 @@
 
 ## Preview updates
 
+- Restored Previous and Next as the requested system buttons. Kept timeline scrubbing and in-app press-and-hold seeking. Added regression checks for track changes and re-enabling controls.
+- Added a touch and keyboard letter index for long alphabetical lists, with a live letter preview and support for reverse sorting.
+- Added a silver commit rosette and UTC timestamp to About Loop. Fixed an update message that could appear during first installation.
+
 - Refined the iPhone layout with collapsing titles, a floating mini-player and tabs, and a new empty library. Added a tappable recent shelf and playlist cover collages.
 - Updated Now Playing with queue position, a larger seek target and album details. Song options and the sleep timer open over the artwork. Swipe down on the menu heading to return to the player.
 - Added in-app playlist naming, validation and deletion confirmation. Added browser checks for menu dismissal, navigation and phone safe areas.

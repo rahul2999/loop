@@ -8,7 +8,6 @@ interface MediaOptions {
     stop: () => void;
     step: (delta: number) => void;
   };
-  interval: () => number;
   interrupt: () => void;
   recover?: () => void;
   changed?: () => void;
@@ -21,7 +20,6 @@ export function mediaControls({
   element,
   track,
   commands,
-  interval,
   interrupt,
   recover = () => {},
   changed = () => {},
@@ -156,30 +154,25 @@ export function mediaControls({
       });
     sync();
   }
-  function jump(direction: number, details?: MediaSessionActionDetails) {
-    const offset = details?.seekOffset;
-    const amount =
-      offset !== undefined && Number.isFinite(offset) && offset > 0
-        ? offset
-        : interval();
-    seek(element().currentTime + direction * amount);
-  }
-  const actions: Partial<
-    Record<MediaSessionAction, MediaSessionActionHandler>
+  const actions: Record<
+    "play" | "pause" | "stop" | "seekto" | "previoustrack" | "nexttrack",
+    MediaSessionActionHandler
   > = {
     play: commands.play,
     pause: commands.pause,
     stop: commands.stop,
-    nexttrack: () => commands.step(1),
-    previoustrack: () => commands.step(-1),
     seekto: (details) => seek(details?.seekTime, details?.fastSeek),
-    seekforward: (details) => jump(1, details),
-    seekbackward: (details) => jump(-1, details),
+    previoustrack: () => commands.step(-1),
+    nexttrack: () => commands.step(1),
   };
   function configure(value: boolean) {
     enabled = !!value;
     if (!session) return;
     accepted.clear();
+    // iOS can give time jumps the Previous/Next slots. Keep only absolute
+    // scrubbing on the system timeline. Holds still scan inside Loop.
+    for (const action of ["seekbackward", "seekforward"] as const)
+      attempt(() => session.setActionHandler(action, null));
     for (const [action, handler] of Object.entries(actions)) {
       const dispatch = (details: MediaSessionActionDetails) => {
         if (!enabled || !track()) return;

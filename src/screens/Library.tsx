@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { requestName } from "../components/PlaylistPrompt.tsx";
 import { useDeferredValue, useMemo, useLayoutEffect } from "react";
+import { letterStops, alphabeticalFields } from "../library/letters.ts";
 import { Rows } from "../components/Rows.tsx";
 import { Action, Cover, Details, Icon } from "../components/Shared.tsx";
 import {
@@ -194,12 +195,24 @@ function Order() {
     </>
   );
 }
-function Songs({ tracks }: { tracks: Track[] }) {
+function Songs({
+  tracks,
+  alphabetical = true,
+}: {
+  tracks: Track[];
+  alphabetical?: boolean;
+}) {
+  const field = alphabetical ? alphabeticalFields[prefs.sort] : undefined;
+  const stops = useMemo(
+    () => (field ? letterStops(tracks, (t) => t[field]) : []),
+    [tracks, field],
+  );
   const current = useLoop(() => q.track);
   return (
     <Rows
       count={tracks.length}
-      virtual
+      layout="songs"
+      stops={stops}
       row={(i) => {
         const t = tracks[i];
         return (
@@ -310,6 +323,8 @@ function Content() {
       >
         <Rows
           initial={rows}
+          layout={playlists ? undefined : grid ? "albums" : "groups"}
+          stops={field ? letterStops(groups, ([name]) => name) : undefined}
           count={groups.length}
           row={(i) => {
             const [name, songs] = groups[i];
@@ -344,6 +359,9 @@ function Content() {
       : field
         ? tracks.filter((t) => t[field] === group)
         : tracks;
+  const sortable =
+    !custom &&
+    !["Albums", "Recently Added", "Recently Played"].includes(section);
   const view =
     section === "Recently Played"
       ? tracksFor(prefs.history ? library.historyIds : [])
@@ -367,10 +385,7 @@ function Content() {
       )}
       <div className="sortbar">
         <small>{count(view.length)}</small>
-        {!custom &&
-          !["Albums", "Recently Added", "Recently Played"].includes(
-            section,
-          ) && <Order />}
+        {sortable && <Order />}
       </div>
       {!!view.length && (
         <div className="bar">
@@ -404,7 +419,7 @@ function Content() {
         </Action>
       )}
       {view.length ? (
-        <Songs tracks={view} />
+        <Songs tracks={view} alphabetical={sortable} />
       ) : (
         <p>Use the heart or song options to add tracks.</p>
       )}

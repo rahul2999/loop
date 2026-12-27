@@ -13,7 +13,7 @@ export async function offline() {
   try {
     const registration = await navigator.serviceWorker.register("./sw.js");
     const notify = () => {
-      if (registration.waiting)
+      if (registration.active && registration.waiting)
         update.textContent =
           "Update ready. Close all Loop windows and reopen to switch versions.";
     };
