@@ -54,7 +54,7 @@
   flex: none;
 }
 #player .sheet-heading svg,
-.song-summary svg {
+.song-summary button svg {
   width: 20px;
   height: 20px;
   stroke-width: 2.4;
@@ -64,19 +64,55 @@
   letter-spacing: -0.022em;
   margin: 0;
 }
-.song-summary p {
-  font-size: 0.8125rem;
+.song-heading {
+  flex: 1;
+  min-width: 0;
+}
+.song-name,
+.source-mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.song-name {
+  min-width: 0;
+}
+.song-summary .song-name h2,
+.song-summary .song-heading p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.song-heading p,
+.tool-content .song-heading p {
+  font-size: 0.875rem;
   margin: 4px 0 0;
-  overflow-wrap: anywhere;
+}
+.source-mark {
+  color: var(--accent);
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+.source-mark svg {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.1;
+}
+.source-mark[data-source="Missing"] {
+  color: #bd3632;
+}
+.dark .source-mark[data-source="Missing"] {
+  color: #ff9790;
+}
+.song-summary .source-mark:not([data-source="Missing"]) {
+  color: var(--muted);
 }
 .song-summary .cover,
 .queued .cover {
-  width: 58px;
+  width: 52px;
   border-radius: 12px;
-}
-.song-summary div:nth-child(2) {
-  flex: 1;
-  min-width: 0;
 }
 :is(#player, #player .quick)[data-mode="options"] > h2 {
   font-size: 0.9375rem;

@@ -1,6 +1,7 @@
 import { requestName } from "../components/PlaylistPrompt.tsx";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Action, Cover, Details, Icon } from "../components/Shared.tsx";
+import { MenuIdentity } from "../components/SongIdentity.tsx";
 import { NowPlaying } from "./NowPlaying.tsx";
 import { ImportButtons } from "./Library.tsx";
 import {
@@ -23,7 +24,7 @@ import {
   switchTab,
 } from "../stores/navigation.ts";
 import { enter } from "../gestures/motion.ts";
-import { $ } from "../services/dom.ts";
+import { notice } from "../services/notices.ts";
 import type { Track } from "../types/index.ts";
 
 import { panel, undo, DragHandle } from "../components/Panel.tsx";
@@ -187,23 +188,14 @@ function Playlist() {
 }
 let toastTimer: number;
 function toast(text: string) {
-  const box = player.querySelector<HTMLElement>(".player-toast") || $("#toast");
+  const box = player.querySelector<HTMLElement>(".player-toast");
+  if (!box) return notice(text);
   box.textContent = text;
   box.classList.add("visible");
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => box.classList.remove("visible"), 2100);
 }
 function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
-  const details = [
-    t.artist,
-    t.album,
-    t.genre,
-    t.number ? "Track " + t.number : "",
-    t.size ? (t.size / 1048576).toFixed(1) + "\u00a0MB" : "",
-    catalog.sources.has(t.id) ? "Linked folder" : "Offline copy",
-  ]
-    .filter(Boolean)
-    .join(" · ");
   function add(name?: string) {
     if (name) {
       const list = library.lists[name];
@@ -227,11 +219,7 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
   return (
     <>
       <div className="song-summary">
-        <Cover t={t} />
-        <div>
-          <h2>{t.title}</h2>
-          <p>{details}</p>
-        </div>
+        <MenuIdentity key={t.id} t={t} />
         <Action
           icon="Remove"
           id="closeOptions"

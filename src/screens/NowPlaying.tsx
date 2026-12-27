@@ -1,115 +1,23 @@
-import { useState, useRef, useLayoutEffect, type CSSProperties } from "react";
+import { useRef, useLayoutEffect } from "react";
 import { Action, Icon, Cover, Details } from "../components/Shared.tsx";
 import {
   engine,
   q,
   notice,
   useLoop,
-  useClock,
   like,
   queueChanged,
 } from "../stores/playback.ts";
 import { show, player, playerBack } from "../stores/navigation.ts";
 import { trackMotion, pulse } from "../gestures/motion.ts";
-import { clock, repeatLabel, seek } from "../services/transport.ts";
-import { prefs } from "../settings.ts";
-
+import { clock, repeatLabel } from "../services/transport.ts";
+import {
+  PlayerArtwork,
+  usePlayerColours,
+} from "../components/PlayerArtwork.tsx";
 import { visit } from "../components/Panel.tsx";
 import { albumId } from "../library/catalog.ts";
-function Timeline() {
-  const drag = useRef<{
-    id: number;
-    x: number;
-    y: number;
-    at: number;
-    length: number;
-    scale: number;
-  } | null>(null);
-  function scrub(e: React.PointerEvent<HTMLInputElement>) {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const offset = e.clientY - d.y;
-    d.scale = offset > 110 ? 0.04 : offset > 46 ? 0.25 : 1;
-    d.at = Math.max(
-      0,
-      Math.min(
-        duration,
-        d.at + ((e.clientX - d.x) / d.length) * duration * d.scale,
-      ),
-    );
-    d.x = e.clientX;
-    setPreview(d.at);
-  }
-  const { position, duration } = useClock();
-  const [preview, setPreview] = useState<number>();
-  const at = preview ?? position;
-  const style = {
-    "--played": (duration ? (100 * at) / duration : 0) + "%",
-  } as CSSProperties;
-  return (
-    <div className="timeline">
-      <input
-        type="range"
-        aria-label="Playback position"
-        aria-valuetext={clock(at) + (duration ? " of " + clock(duration) : "")}
-        style={style}
-        min="0"
-        max={duration}
-        step=".1"
-        value={at}
-        disabled={!duration}
-        onKeyDown={(e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-          e.preventDefault();
-          seek(
-            engine.audio,
-            e.key === "ArrowLeft" ? -prefs.interval : prefs.interval,
-          );
-        }}
-        onChange={(e) => {
-          if (!drag.current) engine.audio.currentTime = e.target.valueAsNumber;
-        }}
-        onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return;
-          e.preventDefault();
-          e.currentTarget.setPointerCapture(e.pointerId);
-          const box = e.currentTarget.getBoundingClientRect();
-          drag.current = {
-            id: e.pointerId,
-            x: box.left,
-            y: e.clientY,
-            at: 0,
-            length: box.width,
-            scale: 1,
-          };
-          scrub(e);
-        }}
-        onPointerMove={scrub}
-        onPointerCancel={() => {
-          drag.current = null;
-          setPreview(undefined);
-        }}
-        onPointerUp={(e) => {
-          const d = drag.current;
-          if (!d || d.id !== e.pointerId) return;
-          scrub(e);
-          engine.audio.currentTime = d.at;
-          drag.current = null;
-          setPreview(undefined);
-        }}
-      />
-      <div className="between">
-        <small id="elapsed">{clock(at)}</small>
-        {drag.current && drag.current.scale < 1 && (
-          <small>Fine · {drag.current.scale * 100}%</small>
-        )}
-        <small id="remaining">
-          {duration ? "−" + clock(duration - at) : "–:––"}
-        </small>
-      </div>
-    </div>
-  );
-}
+import { Timeline } from "../components/Timeline.tsx";
 function Toggle({ primary = false }) {
   const action = engine.audio.paused ? "Play" : "Pause";
   return (
@@ -136,6 +44,7 @@ function Next() {
 export function Mini() {
   useLoop((s) => s.playback);
   const t = q.track;
+  usePlayerColours(t);
   if (!t) return null;
   return (
     <>
@@ -200,22 +109,9 @@ function sleepLabel(deadline: number) {
     minute: "2-digit",
   });
 }
-function tint(image: HTMLImageElement) {
-  if (!prefs.tint || !image.isConnected) return;
-  try {
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.drawImage(image, 0, 0, 1, 1);
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-    player.style.setProperty(
-      "--tint",
-      "color-mix(in srgb, rgb(" + [r, g, b].join(",") + ") 14%, var(--paper))",
-    );
-  } catch {}
-}
 export function NowPlaying() {
   const t = q.track;
   const last = useRef({ track: t, index: q.index });
-  const [immersive, expand] = useState(false);
   const output = engine.output.status();
   useLayoutEffect(() => {
     if (last.current.track !== t)
@@ -225,13 +121,7 @@ export function NowPlaying() {
         q.index < last.current.index ? -1 : 1,
       );
     last.current = { track: t, index: q.index };
-    player.style.removeProperty("--tint");
-    const img = player.querySelector<HTMLImageElement>(".hero img");
-    if (img?.complete) tint(img);
-    return () => {
-      player.style.removeProperty("--tint");
-    };
-  }, [t, prefs.tint]);
+  }, [t]);
   if (!t) return null;
   return (
     <>
@@ -264,13 +154,7 @@ export function NowPlaying() {
           onClick={() => show("options", t)}
         />
       </div>
-      <button
-        className={"hero" + (immersive ? " immersive" : "")}
-        aria-label={immersive ? "Show controls" : "Hide controls"}
-        onClick={() => expand(!immersive)}
-      >
-        <Cover t={t} kind="art-face" onLoad={tint} />
-      </button>
+      <PlayerArtwork track={t} />
       <div className="between">
         <div className="info">
           <span>{t.title}</span>

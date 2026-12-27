@@ -53,6 +53,30 @@ export function enter(
   );
 }
 
+export function artworkZoom(node: HTMLElement, from: DOMRect) {
+  cancel(node);
+  const to = node.getBoundingClientRect();
+  if (!to.width || !from.width) return;
+  const dx = from.left + from.width / 2 - to.left - to.width / 2;
+  const dy = from.top + from.height / 2 - to.top - to.height / 2;
+  play(
+    node,
+    [
+      {
+        transform:
+          "translate3d(" +
+          dx +
+          "px," +
+          dy +
+          "px,0) scale(" +
+          from.width / to.width +
+          ")",
+      },
+      { transform: "none" },
+    ],
+    340,
+  );
+}
 export function trackMotion(
   art: Element | null,
   info: Element | null,
@@ -90,7 +114,13 @@ export function pulse(node: Element | null) {
 export function drag(node: HTMLElement, axis: string, offset: number) {
   cancel(node);
   if (reduced()) return;
-  node.style.transform = "translate" + axis + "(" + offset + "px)";
+  const tilt =
+    axis === "X" && node.dataset.interactive
+      ? " perspective(900px) rotateY(" +
+        Math.max(-8, Math.min(8, offset / 9)) +
+        "deg)"
+      : "";
+  node.style.transform = "translate" + axis + "(" + offset + "px)" + tilt;
   if (axis === "Y" && offset > 0) node.style.borderRadius = "24px";
 }
 function release(node: HTMLElement) {

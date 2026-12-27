@@ -51,15 +51,7 @@ export function Details({ t }: { t: Track }) {
     </span>
   );
 }
-export function Cover({
-  t,
-  kind = "",
-  onLoad,
-}: {
-  t?: Track;
-  kind?: string;
-  onLoad?: (image: HTMLImageElement) => void;
-}) {
+export function Cover({ t, kind = "" }: { t?: Track; kind?: string }) {
   useLoop((s) => s.art);
   const [failed, setFailed] = useState<string>();
   const source = t?.coverSource || t;
@@ -75,7 +67,6 @@ export function Cover({
           width="100"
           height="100"
           alt=""
-          onLoad={(e) => onLoad?.(e.currentTarget)}
           onError={() => {
             setFailed(url);
             artwork.recover(source);

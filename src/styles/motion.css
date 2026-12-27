@@ -70,17 +70,16 @@ header:has(.back) ~ #stage main {
   #folder-choice[open],
   #playlist-prompt[open],
   #upgrade:not([hidden]),
+  #notification:not([hidden]),
   .letter-index b {
     animation: loop-rise 0.22s cubic-bezier(0.22, 0.82, 0.22, 1);
   }
-  #toast,
   .player-toast {
     translate: 0 6px;
     transition:
       opacity 0.16s ease,
       translate 0.2s ease;
   }
-  #toast.visible,
   .player-toast.visible {
     translate: none;
   }

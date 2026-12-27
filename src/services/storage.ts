@@ -2,6 +2,7 @@ import type { Services } from "../types/index.ts";
 import { clearImports, read, write } from "../database/index.ts";
 import { metadata } from "../library/metadata.ts";
 import { $, button } from "./dom.ts";
+import { finishProgress } from "./notices.ts";
 export function storage({
   engine,
   catalog,
@@ -15,6 +16,7 @@ export function storage({
 }) {
   const { sources } = catalog;
   function busy(value: boolean) {
+    if (!value) finishProgress();
     for (const id of [
       "add",
       "browse",
@@ -62,7 +64,7 @@ export function storage({
       paint();
       notice("Imported copies removed. Your original files are unchanged.");
     } catch {
-      notice("Could not remove all imported copies.");
+      notice("Could not remove all imported copies.", "error");
     } finally {
       busy(false);
     }

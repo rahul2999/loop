@@ -96,7 +96,7 @@ backups({
   },
 });
 requestDB.onerror = () =>
-  notice("Local storage unavailable. Try reopening Loop.");
+  notice("Local storage unavailable. Try reopening Loop.", "error");
 requestDB.onsuccess = async () => {
   try {
     await hydrate(catalog);
@@ -124,6 +124,6 @@ requestDB.onsuccess = async () => {
     await importer.reconnect();
     await engine.restore(find);
   } catch {
-    notice("Could not load your saved music. Try reopening Loop.");
+    notice("Could not load your saved music. Try reopening Loop.", "error");
   }
 };

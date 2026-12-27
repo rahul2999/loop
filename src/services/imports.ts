@@ -74,7 +74,7 @@ export function imports({
     rescan = true,
   ) {
     if (!files.length) {
-      notice("No readable music found. Try Import files.");
+      notice("No readable music found. Try Import files.", "error");
       return;
     }
     const changed =
@@ -109,8 +109,12 @@ export function imports({
         duplicates: prefs.duplicates,
         cancelled: () => stopped,
         progress: (n, total) =>
-          notice((copy ? "Saving " : "Opening ") + n + " of " + total),
+          notice(
+            (copy ? "Saving " : "Opening ") + n + " of " + total,
+            "progress",
+          ),
       });
+      $("#cancel-import").hidden = true;
       if (changes && !result.stopped) {
         for (const { id } of files) if (id) catalog.missing.delete(id);
         if (!failures)
@@ -122,7 +126,9 @@ export function imports({
         status.push(result.failed + failures + " failed");
       if (result.stopped) status.push(result.full ? "Storage full" : "Stopped");
       if (!copy && !handle) status.push("Session only");
-      notice(status.join(" · "));
+      const failed = result.failed + failures > 0 || result.stopped;
+      if (failed || prefs.importSummaries || (!copy && !handle))
+        notice(status.join(" · "), failed ? "error" : "message");
       render();
       await engine.restore(catalog.find);
     } finally {
@@ -141,7 +147,7 @@ export function imports({
   folder.onchange = () => {
     const files = folderSelection(folder.files!);
     folder.value = "";
-    if (!files.length) return notice("No audio files found.");
+    if (!files.length) return notice("No audio files found.", "error");
     const mb = files.reduce((sum, { file }) => sum + file.size, 0) / 1048576;
     $("#folder-count").textContent =
       files.length +
@@ -170,7 +176,7 @@ export function imports({
         notice("Reconnect “" + dir.name + "” in Settings → Storage & backup.");
         return;
       }
-      notice("Reading " + dir.name + "…");
+      notice("Reading " + dir.name + "…", "progress");
       const { files, failures } = await scanDirectory(dir);
       if (
         interactive &&
@@ -196,6 +202,7 @@ export function imports({
     } catch {
       notice(
         "Could not read this folder. Reconnect it or choose another folder.",
+        "error",
       );
     } finally {
       controls();
@@ -212,7 +219,7 @@ export function imports({
       await open(dir, true, true);
     } catch (e) {
       if (!(e instanceof Error) || e.name !== "AbortError")
-        notice("Folder access unavailable. Try Import files.");
+        notice("Folder access unavailable. Try Import files.", "error");
     }
   };
   $("#rescan").onclick = () => {

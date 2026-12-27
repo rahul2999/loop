@@ -18,8 +18,6 @@
 <body>
 <header><div id="leading"></div><div id="small-title" aria-hidden="true"></div><div class="actions" id="trailing"></div></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
-<div role="status" id="notice"></div>
-<button hidden id="cancel-import">Stop import</button>
 <dialog id="folder-choice" aria-labelledby="folder-title">
   <form method="dialog">
     <h2 id="folder-title">Keep music offline?</h2>
@@ -90,7 +88,11 @@
 </section>
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">
-<div id="toast" role="status" ></div>
+<div id="notification" hidden>
+  <span role="status" aria-atomic="true" id="notice"></span>
+  <button hidden id="cancel-import">Stop import</button>
+  <button id="dismiss-notice" aria-label="Dismiss notification"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</div>
 <div id="stage"><main></main></div>
 <footer><div id="mini"></div><nav aria-label="Main navigation"></nav></footer>
 <dialog id="player"></dialog>

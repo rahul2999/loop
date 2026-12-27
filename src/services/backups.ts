@@ -210,7 +210,7 @@ export function backups({
         ? await unpack(
             file,
             async (t, f, n, count) => {
-              notice("Restoring " + n + " of " + count);
+              notice("Restoring " + n + " of " + count, "progress");
               if (await add(t, f, replace)) added++;
             },
             (data) => {
@@ -276,13 +276,14 @@ export function backups({
     } catch {
       apply(null);
       if (reason) {
-        notice(reason);
+        notice(reason, "error");
         return;
       }
       notice(
         "Restore stopped. " +
           added +
           " songs imported. Check the Loop JSON file and available space.",
+        "error",
       );
     } finally {
       busy(false);

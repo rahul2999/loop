@@ -7,6 +7,7 @@ import type { LibraryState, Track, Backup } from "../types/index.ts";
 import { prefs } from "../settings.ts";
 import { player } from "./navigation.ts";
 import { $ } from "../services/dom.ts";
+import { notice } from "../services/notices.ts";
 import { covers } from "../services/covers.ts";
 
 export const catalog = new Catalog();
@@ -16,9 +17,7 @@ export const library: LibraryState = {
   favourites: [],
 };
 export const favourites = new Set<string>();
-export const notice = (s: string) => {
-  $("#notice").textContent = s;
-};
+export { notice };
 export const useLoop = create(() => ({
   library: 0,
   history: 0,
@@ -45,7 +44,7 @@ export const render = () => update("library");
 export function save() {
   const state = { ...library, favourites: [...favourites] };
   write([["state", 0, state]]).catch(() =>
-    notice("Could not save changes. Check available storage."),
+    notice("Could not save changes. Check available storage.", "error"),
   );
 }
 export const snapshot = (): Backup => ({
@@ -73,11 +72,23 @@ export function createList(name: string) {
   render();
   return name;
 }
+// Commit the exact thumb position before React clears its preview. Some
+// decoders still report the previous playhead until the seek completes.
+export function seekTo(seconds: number) {
+  const audio = engine.audio;
+  const duration = audio.duration;
+  if (!Number.isFinite(seconds) || !Number.isFinite(duration) || duration <= 0)
+    return;
+  const target = Math.max(0, Math.min(duration, seconds));
+  audio.currentTime = target;
+  paintClock(target, duration);
+}
 export function time() {
-  if (document.hidden) return;
+  if (document.hidden || engine.audio.seeking) return;
   const { duration, currentTime } = engine.audio;
-  const position = Math.floor(currentTime * 4) / 4;
-  const length = Number.isFinite(duration) ? duration : 0;
+  paintClock(currentTime, Number.isFinite(duration) ? duration : 0);
+}
+function paintClock(position: number, length: number) {
   const prev = useClock.getState();
   if (position === prev.position && length === prev.duration) return;
   useClock.setState({ position, duration: length });
@@ -97,7 +108,7 @@ export const engine = createPlayer({
   },
   onError(message) {
     player.close();
-    notice(message);
+    notice(message, "error");
   },
   onPlay(t) {
     if (!prefs.history || library.historyIds[0] === t.id) return;

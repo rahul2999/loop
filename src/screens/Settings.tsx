@@ -31,8 +31,6 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
     "Appearance",
     [
       ["theme", "Theme"],
-      ["artwork", "Artwork size"],
-      ["tint", "Artwork colours"],
       ["compact", "Compact library"],
     ],
   ],
@@ -68,7 +66,6 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
       ["previous", "Previous button"],
       ["interval", "In-app seek interval"],
       ["remote", "Media controls"],
-      ["diagnostics", "Local diagnostic log"],
     ],
     "Hold Previous or Next in Loop to seek. Media controls share track details with iOS and request Previous and Next on the Lock Screen and AirPods.",
   ],
@@ -79,9 +76,10 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
       ["sort", "Sort songs by"],
       ["reverse", "Reverse order"],
       ["duplicates", "Skip matching files"],
+      ["importSummaries", "Import summaries"],
       ["history", "Listening history"],
     ],
-    "Matching files have the same name, size and modification time. History powers Replay and smart playlists. Turn it off to pause tracking.",
+    "Matching files share a name, size and modification time. Import summaries show successful imports. Warnings always appear. History powers Replay and smart playlists.",
   ],
   ["Storage & backup", "Folder", []],
   ["About Loop", "Mark", []],
@@ -209,7 +207,7 @@ function appearance() {
 
 const body = $("#settings-body");
 const title = $("#settings-title");
-const behindSettings = [$("header"), $("#stage"), $("#cancel-import")];
+const behindSettings = [$("header"), $("#stage"), $("#notification")];
 $("#return").onclick = settingsBack;
 for (const id of ["add", "browse", "export", "restore"])
   $("#" + id).addEventListener("click", closeSettings);
@@ -320,6 +318,20 @@ export function Settings() {
                 <Row key={row[0]} item={row} />
               ))}
             </div>
+          )}
+          {page === 0 && (
+            <>
+              <h2 className="settings-subtitle">Now Playing</h2>
+              <div className="group">
+                <Row item={["artwork", "Artwork size"]} />
+                <Row item={["tint", "Adaptive colours"]} />
+                <Row item={["interactiveArt", "Interactive artwork"]} />
+              </div>
+              <p>
+                Match the player to the cover. Interactive artwork adds depth
+                when you play, swipe or expand a cover.
+              </p>
+            </>
           )}
           {description && <p>{description}</p>}
           {page === 1 && (

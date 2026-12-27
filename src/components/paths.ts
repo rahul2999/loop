@@ -1,4 +1,6 @@
 export const paths = {
+  Offline: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v10m-4-4 4 4 4-4",
+  Unavailable: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7v6m0 3v.2",
   Files: "M5 4q0-2 2-2h7l5 5v13q0 2-2 2H7q-2 0-2-2ZM14 2v6h5M9 14h6M12 11v6",
   PlayNext:
     "M4 4h16v2H4zM4 9h16v2H4zM5 15Q5 14 6 14.5L11 17.5Q12 18 11 18.5L6 21.5Q5 22 5 21ZM14 17h6v2h-6z",

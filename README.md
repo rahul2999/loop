@@ -22,7 +22,7 @@ Updates are manual after initial setup. Open **Settings → About Loop → Check
 
 The **•••** beside **+** in Library opens [Library tools](docs/library.md). Browse the folders you imported, build a mix for a journey with Perfect Length or choose a listening mode. **Loop Replay** shows your listening time and favourites by day, week, month or year. It starts collecting local statistics with this release when listening history is on.
 
-Press and hold a song to see its details, edit its tags and cover or load lyrics from Files. Open a collection’s **•••** menu to pin it, check it for offline use or select multiple songs.
+Press and hold a song. The icon beside its title shows whether Loop has an offline copy, a linked folder or an unavailable file. Open **Song info & edit** for a labelled status, audio details and cover editing. You can also load lyrics from Files. Open a collection’s **•••** menu to pin it, check it for offline use or select multiple songs.
 
 ## Player controls
 
@@ -30,7 +30,7 @@ Swipe up on the mini-player’s cover or title to open **Now Playing**. Drag dow
 
 Tap **•••** or **Sleep** in Now Playing to open a menu over the cover. Drag the menu header down or tap outside it to return to the player.
 
-Tap **Settings** on the bottom bar to change appearance, EQ, speed, crossfade, artwork swipes, sorting, history and storage. See [Settings](docs/settings.md) for the full list.
+In **Settings → Appearance → Now Playing**, choose the cover size and switch **Adaptive colours** and **Interactive artwork** on or off separately. To silence successful import messages, turn off **Settings → Library → Import summaries**. See [Settings](docs/settings.md) for all controls.
 
 - Tap Previous or Next to change tracks. After three seconds, Previous restarts the current song. Hold either button to scan in five-second steps by default. Drag the timeline to preview a time and release to seek.
 - Drag down while scrubbing for finer control. Tap the cover to hide controls, then tap again to bring them back. Tap the artist or album to browse it.

@@ -29,7 +29,7 @@ export const fileFor = async (t: Track) =>
 export function persistExtras() {
   render();
   return saveOptions(catalog).catch(() =>
-    notice("Could not save changes. Check available space."),
+    notice("Could not save changes. Check available space.", "error"),
   );
 }
 export const mb = (bytes: number) =>
@@ -203,7 +203,7 @@ export function renameExtras(name: string, next?: string) {
   const nextKey = next ? collectionKey("Playlists", next) : undefined;
   engine.renameContext(old, nextKey);
   void renamePlace(old, nextKey).catch(() =>
-    notice("Could not update the playlist bookmark."),
+    notice("Could not update the playlist bookmark.", "error"),
   );
   void persistExtras();
 }

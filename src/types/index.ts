@@ -98,7 +98,7 @@ export interface Services {
   engine: Engine;
   catalog: import("../library/catalog.ts").Catalog;
   busy: (b: boolean) => void;
-  notice: (s: string) => void;
+  notice: typeof import("../services/notices.ts").notice;
   render: () => void;
   snapshot: () => Backup;
 }

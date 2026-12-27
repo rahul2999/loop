@@ -355,23 +355,6 @@ dialog.tool {
   font: inherit;
   font-size: 0.9rem;
 }
-#player .hero {
-  aspect-ratio: 1;
-  display: block;
-}
-#player .hero .art-face {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-#player:has(.immersive) > :not(.hero) {
-  display: none;
-}
-#player:has(.immersive) .hero {
-  margin: auto;
-  width: min(100%, var(--usable));
-  max-width: none;
-}
 #player .info small {
   display: flex;
   gap: 8px;
@@ -506,4 +489,111 @@ dialog.tool {
       color 0.2s,
       opacity 0.2s;
   }
+}
+
+.track-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 4px 4px 20px;
+}
+.track-heading .cover {
+  width: clamp(66px, 21vw, 88px);
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+}
+.track-heading .song-name h2 {
+  margin: 0;
+  font-size: 1.28rem;
+}
+.track-heading .source-mark {
+  margin-top: 8px;
+}
+.track-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  margin: 0 0 15px;
+  background: var(--raised);
+  padding: 15px 0;
+  border-radius: 20px;
+}
+.track-metrics > div {
+  text-align: center;
+  padding: 0 5px;
+}
+.track-metrics > div + div {
+  border-left: 0.5px solid var(--line);
+}
+.track-metrics dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.track-metrics dd {
+  margin: 4px 0 0;
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 640;
+  text-wrap: balance;
+}
+.track-links,
+.track-links button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.track-links button {
+  gap: 8px;
+  flex: 1;
+  padding: 8px;
+  min-height: 50px;
+  font-weight: 540;
+  font-size: 0.94rem;
+  color: var(--accent);
+}
+.track-links button + button {
+  border-left: 0.5px solid var(--line);
+}
+.track-links svg,
+.track-file svg {
+  margin: 0;
+  width: 19px;
+  height: 19px;
+}
+.track-info > h2 {
+  margin: 20px 15px 8px;
+  font-size: 0.94rem;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+  font-weight: 560;
+}
+.track-info .facts > div {
+  padding-block: 10px;
+}
+.track-file {
+  background: var(--raised);
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+.track-file summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  cursor: pointer;
+  padding: 8px 16px;
+  font-weight: 520;
+}
+.track-file summary::-webkit-details-marker {
+  display: none;
+}
+.track-file svg {
+  width: 17px;
+  color: var(--muted);
+}
+.track-file[open] svg {
+  transform: rotate(90deg);
+}
+.track-file[open] summary {
+  border-bottom: 0.5px solid var(--line);
 }

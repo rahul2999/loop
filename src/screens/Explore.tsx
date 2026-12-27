@@ -9,7 +9,6 @@ import {
   collectionMenu,
   LibraryHealth,
   selectSongs,
-  StorageBreakdown,
 } from "./CollectionTools.tsx";
 import { ListeningModes, PerfectLength } from "./Listening.tsx";
 import { Replay } from "./Replay.tsx";
@@ -41,9 +40,6 @@ export function explore() {
         </RowButton>
         <RowButton onClick={() => panel("Library health", <LibraryHealth />)}>
           Library health
-        </RowButton>
-        <RowButton onClick={() => panel("Storage", <StorageBreakdown />)}>
-          Storage breakdown
         </RowButton>
       </div>
     </>,

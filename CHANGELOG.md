@@ -2,6 +2,12 @@
 
 ## Preview updates
 
+- Added separate Adaptive colours and Interactive artwork controls in Appearance. Player accents follow the active cover, and cover motion respects Reduce Motion.
+- Fixed the timeline jumping back after a short scrub. Dragging previews a time and releasing commits one seek.
+- Made import results dismissible and temporary. Library settings can hide successful import summaries while preserving warnings.
+- Replaced the long song menu description with a storage icon and a short subtitle. Song information groups format, duration and size and folds away file details.
+- Kept Storage breakdown in Storage & backup and put the diagnostic switch inside View local log.
+
 - Added [Library tools](docs/library.md) for folder browsing, pinning, multi-select, local tag and artwork edits, playlist covers, duplicate checks, missing references and offline storage.
 - Added Play Once, A–B repeat, intelligent shuffle, queue saving and reordering, song and collection resume, precision scrubbing, cover-only mode and local timed lyrics.
 - Added five configurable listening modes, Perfect Length mixes, smart playlists, Time Capsule and private Loop Replay statistics.

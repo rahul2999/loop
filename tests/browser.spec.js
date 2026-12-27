@@ -1116,3 +1116,286 @@ test("folder rescan reports moved tracks and can reassign favourites without del
   await click("Favourites");
   await expect(page.locator("[data-do=song0]")).toContainText("After");
 });
+
+test("import summaries expire, can be dismissed and leave warnings enabled when muted", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { click } = await seedTools(page);
+  const banner = page.locator("#notification");
+  await expect(banner).toContainText("3 saved offline");
+  const dismiss = page.getByRole("button", { name: "Dismiss notification" });
+  expect((await dismiss.boundingBox()).width).toBeGreaterThanOrEqual(44);
+  await dismiss.click();
+  await expect(banner).toBeHidden();
+  await expect(page.locator("#notice")).toBeEmpty();
+  const add = (name) =>
+    page.evaluate((name) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([window.silentWav], name, { type: "audio/wav" }));
+      const input = document.querySelector("#files");
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change"));
+    }, name);
+  await add("D.wav");
+  await expect(banner).toContainText("1 saved offline");
+  await page.clock.fastForward(5000);
+  await expect(banner).toBeHidden();
+  await click("Settings");
+  await page.locator('[data-section="4"]').click();
+  await page.locator("[data-key=importSummaries]").uncheck();
+  await click("Library");
+  await add("E.wav");
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("5");
+  await expect(banner).toBeHidden();
+  await page.locator("#folder").dispatchEvent("change");
+  await expect(banner).toContainText("No audio files");
+  await dismiss.click();
+  await expect(banner).toBeHidden();
+});
+
+test("a delayed seek cannot pull the thumb back after a small scrub or a rapid reversal", async ({
+  page,
+}) => {
+  const { click } = await seedTools(page);
+  await click("Songs");
+  await click("song0");
+  const media = page.locator("audio");
+  await expect(media).toHaveJSProperty("paused", false);
+  await media.evaluate((a) => a.pause());
+  await page.locator("#mini .row").click();
+  const slider = page.locator(".timeline input");
+  await expect(slider).toBeEnabled();
+  // Simulate a decoder that still exposes the previous position for one event.
+  await media.evaluate((a) => {
+    window.reported = 25;
+    window.seeks = [];
+    window.awaiting = false;
+    Object.defineProperties(a, {
+      duration: { configurable: true, value: 100 },
+      currentTime: {
+        configurable: true,
+        get: () => window.reported,
+        set(v) {
+          window.awaiting = true;
+          window.seeks.push(v);
+        },
+      },
+      seeking: { configurable: true, get: () => window.awaiting },
+    });
+    a.dispatchEvent(new Event("durationchange"));
+  });
+  await expect(slider).toHaveValue("25");
+  const box = await slider.boundingBox();
+  const x = (f) => box.x + 7 + (box.width - 14) * f,
+    y = box.y + 22;
+  for (const [from, to, count] of [
+    [0.25, 0.3, 1],
+    [0.3, 0.26, 2],
+  ]) {
+    await page.mouse.move(x(from), y);
+    await page.mouse.down();
+    await page.mouse.move(x(to), y, { steps: 4 });
+    await expect
+      .poll(async () => Number(await slider.inputValue()))
+      .toBeCloseTo(100 * to, 0);
+    const preview = await slider.inputValue();
+    await page.mouse.up();
+    await media.dispatchEvent("timeupdate");
+    await expect(slider).toHaveValue(preview);
+    const seeks = await page.evaluate(() => window.seeks);
+    expect(seeks).toHaveLength(count);
+    expect(seeks.at(-1)).toBeCloseTo(Number(preview), 1);
+  }
+  await media.evaluate((a) => {
+    window.reported = window.seeks.at(-1);
+    window.awaiting = false;
+    a.dispatchEvent(new Event("seeked"));
+  });
+  await expect
+    .poll(async () => Number(await slider.inputValue()))
+    .toBeCloseTo(26, 0);
+  await slider.press("ArrowRight");
+  await expect
+    .poll(async () => Number(await slider.inputValue()))
+    .toBeCloseTo(31, 0);
+});
+
+test("song status and details stay compact, artwork colours and movement can be set independently", async ({
+  page,
+}) => {
+  const { click, tool, choose } = await seedTools(page);
+  await click("Songs");
+  await click("more0");
+  await expect(page.getByRole("img", { name: "Saved offline" })).toBeVisible();
+  await page.getByText("Song info & edit").click();
+  await expect(tool.locator(".track-metrics")).toContainText("WAV");
+  await expect(tool.locator(".track-heading")).toContainText("Saved offline");
+  await expect(tool.getByText("A.wav", { exact: true }).first()).toBeHidden();
+  await tool.locator(".track-file summary").click();
+  await expect(tool.locator(".track-file")).toContainText("A.wav");
+  await choose(/Edit details/);
+  await tool.locator("input[type=file]").evaluate(async (input) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#eb6542";
+    ctx.fillRect(0, 0, 64, 64);
+    const image = await new Promise((resolve) => canvas.toBlob(resolve));
+    const dt = new DataTransfer();
+    dt.items.add(new File([image], "cover.png", { type: "image/png" }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(tool.getByAltText("New cover")).toBeVisible();
+  await choose(/Save changes/);
+  await click("closeOptions");
+  await click("song0");
+  await expect(page.locator("audio")).toHaveJSProperty("paused", false);
+  await page.locator("audio").evaluate((a) => a.pause());
+  const mini = page.locator("#mini"),
+    player = page.locator("#player"),
+    hero = player.locator(".hero");
+  await expect(mini).toHaveAttribute("data-adaptive", "");
+  await mini.locator(".row").click();
+  await expect(player).toHaveCSS("background-image", /radial-gradient/);
+  await expect(hero).toHaveAttribute("data-interactive", "true");
+  await expect(hero.locator(".art-face")).toHaveCSS("transform", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(hero.locator(".art-face")).toHaveCSS(
+    "transform",
+    /matrix\(0\.94/,
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await hero.tap();
+  await expect(player.locator(".controls")).toBeHidden();
+  const rect = await hero.boundingBox();
+  expect(rect.x + rect.width / 2).toBeCloseTo(page.viewportSize().width / 2, 0);
+  await hero.tap();
+  await click("close");
+  await click("Settings");
+  await page.locator('[data-section="0"]').click();
+  await page.locator("[data-key=interactiveArt]").uncheck();
+  await expect(mini).toHaveAttribute("data-adaptive", "");
+  await page.locator("[data-key=tint]").uncheck();
+  await expect(mini).not.toHaveAttribute("data-adaptive", "");
+  await page.reload();
+  await mini.locator(".row").click();
+  await expect(hero.locator("img")).toBeVisible();
+  await expect(hero).not.toHaveAttribute("data-interactive", "true");
+  await expect(player).toHaveCSS("background-image", "none");
+  await hero.tap();
+  await expect(player.locator(".controls")).toBeHidden();
+  await hero.tap();
+  await expect(player.locator(".controls")).toBeVisible();
+  await click("close");
+  await click("Settings");
+  await page.locator('[data-section="0"]').click();
+  await page.locator("[data-key=tint]").check();
+  await expect(mini).toHaveAttribute("data-adaptive", "");
+  await mini.locator("[data-do=next]").click();
+  await expect(mini).not.toHaveAttribute("data-adaptive", "");
+});
+
+test("a linked long title fits a small menu and missing files never show the offline icon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const { click, tool } = await seedTools(page);
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const request = indexedDB.open("loop");
+      request.onsuccess = () => resolve(request.result);
+    });
+    const tx = db.transaction("audio", "readwrite");
+    tx.objectStore("audio").clear();
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+    const dt = new DataTransfer();
+    const name = "Z".repeat(120) + ".wav";
+    const file = new File([window.silentWav], name, { type: "audio/wav" });
+    Object.defineProperty(file, "webkitRelativePath", {
+      value: "Music/" + name,
+    });
+    dt.items.add(file);
+    const input = document.querySelector("#folder");
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change"));
+  });
+  await page.locator("#folder-choice [value=session]").click();
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("4");
+  await click("Songs");
+  await click("more3");
+  const summary = page.locator(".song-summary");
+  await expect(
+    summary.getByRole("img", { name: "Linked folder" }),
+  ).toBeVisible();
+  expect(await summary.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await click("closeOptions");
+  await click("more0");
+  await expect(
+    summary.getByRole("img", { name: "File unavailable" }),
+  ).toBeVisible();
+  await page.getByText("Song info & edit").click();
+  await expect(tool.getByRole("alert")).toContainText("Reconnect");
+});
+
+test("touch scrubbing cancels cleanly and a fine drag makes exactly one seek", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Uses Chromium's touch input driver");
+  const { click } = await seedTools(page);
+  await click("Songs");
+  await click("song0");
+  const media = page.locator("audio");
+  await expect(media).toHaveJSProperty("paused", false);
+  await media.evaluate((a) => {
+    a.pause();
+    a.currentTime = 1;
+  });
+  await page.locator("#mini .row").click();
+  const slider = page.locator(".timeline input");
+  await expect(slider).toHaveValue("1");
+  await expect(media).toHaveJSProperty("seeking", false);
+  await media.evaluate((a) => {
+    window.seeks = [];
+    a.addEventListener("seeking", () => window.seeks.push(a.currentTime));
+    window.nativeChanges = 0;
+    document
+      .querySelector(".timeline input")
+      .addEventListener("change", () => window.nativeChanges++);
+  });
+  const driver = await page.context().newCDPSession(page);
+  const rect = await slider.boundingBox();
+  const touch = (type, fraction, dy = 0) =>
+    driver.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints:
+        fraction === undefined
+          ? []
+          : [
+              {
+                x: rect.x + 7 + (rect.width - 14) * fraction,
+                y: rect.y + 22 + dy,
+              },
+            ],
+    });
+  await touch("touchStart", 0.2);
+  await touch("touchMove", 0.6);
+  await expect(slider).toHaveValue("3");
+  await touch("touchCancel");
+  await expect(slider).toHaveValue("1");
+  await touch("touchStart", 0.2);
+  await touch("touchMove", 0.7, 120);
+  await expect(slider).toHaveValue("1.1");
+  expect(await page.evaluate(() => window.seeks)).toEqual([]);
+  await touch("touchEnd");
+  await expect(media).toHaveJSProperty("seeking", false);
+  await expect.poll(() => page.evaluate(() => window.seeks.length)).toBe(1);
+  expect(await page.evaluate(() => window.nativeChanges)).toBe(0);
+  await expect(slider).toHaveValue("1.1");
+  await driver.detach();
+});

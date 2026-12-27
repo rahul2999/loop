@@ -6,7 +6,8 @@ Open **Library → •••** beside the add button. You can also open Folders,
 
 - **Folders** preserves the hierarchy of files added with Open folder. A parent folder includes the music in its subfolders. Individual file imports appear in Songs.
 - **Select songs** lets you search, select all matches or pick individual tracks. Use **Actions** to add them to a playlist, queue them or remove them from Loop. When the queue is empty you can play your selection immediately.
-- **Song info & edit** shows the filename, location, size, artwork dimensions, date added and listening counts. Duration, codec, average bitrate, sample rate, bit depth and ReplayGain appear when available. Choose **Edit details & artwork** to fix the displayed title, artist, album, album artist, genre or cover. Set the same album artist on tracks from a compilation. These changes stay in Loop and survive a metadata refresh.
+- The icon beside the title in the song menu shows a down arrow for a saved copy, a folder for linked music or an alert for a missing file. Loop checks for a stored file of the expected size. Use **Check offline availability** on a collection for a playback check.
+- **Song info & edit** labels the storage status and groups format, duration and size together. Audio and Library show technical details and listening counts. Expand **File details** for the filename, path and cover dimensions. Choose **Edit details & artwork** to fix the displayed title, artist, album, album artist, genre or cover. Set the same album artist on tracks from a compilation. These changes stay in Loop and survive a metadata refresh.
 - **Collection options** is the three-dot button inside an album, artist, playlist or folder. Pin a collection to Library, check offline availability or save the displayed order as a playlist. For a custom playlist, choose a photo, generate a cover or return to automatic song artwork.
 - **Search** shows matching artists, albums and playlists above song results. Tap a result to open it. A long press on a song or collection opens its menu.
 
@@ -16,7 +17,7 @@ Open **Library tools → Library health**. The scan compares files of the same s
 
 If you move or rename a song, reopen the folder and review the preview. Loop retains old offline copies. Import the replacement, then open Library health and select the missing path. Choose the new song and confirm. Loop reconnects favourites, playlist entries and listening records. Missing paths detected during a scan appear for that session. Unresolved favourites and playlist references are also checked after a restart.
 
-**Remove from Loop** leaves originals in Files alone. Undo is available for six seconds. References remain available for reconnection. To free up space, inspect **Storage breakdown** by album, artist or file format. The totals count stored audio. Browser storage estimates also include artwork, the app and other site data.
+**Remove from Loop** leaves originals in Files alone. Undo is available for six seconds. References remain available for reconnection. To free up space, open **Settings → Storage & backup → Storage breakdown** by album, artist or file format. The totals count stored audio. Browser storage estimates also include artwork, the app and other site data.
 
 Before travelling, open a playlist and choose **Check offline availability**. This checks the stored file size and whether the browser can read a duration. It cannot check the entire recording for decoding errors. Close the check to stop. Save linked tracks as offline copies and test them in airplane mode.
 
@@ -27,7 +28,7 @@ Before travelling, open a playlist and choose **Check offline availability**. Th
 | Hear one song and return | Open another song’s menu and choose **Play once & return**. At the end, or on Next, the previous queue resumes at the saved time. |
 | Resume a collection | With **Remember position** enabled, start playback inside the collection. Open its menu later and choose **Resume**. Individual songs offer Resume after two seconds of progress. |
 | Repeat a passage | In Now Playing use **••• → Set loop start A**. Advance at least a quarter second and set B from the same menu. Choose **Clear A–B loop** to stop. |
-| Seek precisely | Drag the timeline, then slide your finger down before moving sideways. The speed drops to 25% and then 4%. Release to seek. |
+| Seek precisely | Drag the timeline, then slide your finger down before moving sideways. The speed drops to 25% and then 4%. Release to seek once. The thumb stays at the selected time while the player catches up. |
 | Focus on the artwork | Tap the cover to hide the controls. Tap it again to bring them back. |
 | Follow lyrics | Open **••• → Lyrics**. Use embedded lyrics or select a local LRC or text file up to 256 KB. Timed lines follow the song. Tap a line to jump to it. |
 | Keep a queue | Open **Queue** and drag the handles or use the move buttons. Undo a removal or clear within six seconds. **Save as playlist** keeps each song once, in first occurrence order. |

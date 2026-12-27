@@ -8,6 +8,7 @@ import {
   undo,
   visit,
 } from "../components/Panel.tsx";
+import { SongIdentity } from "../components/SongIdentity.tsx";
 import { Cover, Details, Icon } from "../components/Shared.tsx";
 import { requestName } from "../components/PlaylistPrompt.tsx";
 import {
@@ -44,7 +45,8 @@ import {
 import { clock } from "../services/transport.ts";
 import { prefs } from "../settings.ts";
 
-const fail = () => notice("Could not save changes. Check available storage.");
+const fail = () =>
+  notice("Could not save changes. Check available storage.", "error");
 export function savePlaylist(tracks: Track[]) {
   requestName((name) => {
     library.lists[name] = [...new Set(tracks.map((t) => t.id))];
@@ -257,76 +259,149 @@ function EditTrack({ t }: { t: Track }) {
     </form>
   );
 }
-export function TrackInfo({ t }: { t: Track }) {
+type Fact = [string, string | undefined];
+function Facts({ rows }: { rows: Fact[] }) {
+  const visible = rows.filter(([, value]) => value);
+  return visible.length ? (
+    <dl className="facts">
+      {visible.map(([key, value]) => (
+        <div key={key}>
+          <dt>{key}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
+}
+
+function TrackInfo({ t }: { t: Track }) {
   const [data, set] = useState<Awaited<ReturnType<typeof inspect>>>(),
-    [error, message] = useState("");
+    [error, failed] = useState(false);
   useEffect(() => {
-    let ok = true;
+    let active = true;
     inspect(t)
-      .then((v) => {
-        if (ok) set(v);
+      .then((value) => {
+        if (active) set(value);
       })
-      .catch(() => message("File unavailable. Reconnect its folder."));
+      .catch(() => {
+        if (active) failed(true);
+      });
     return () => {
-      ok = false;
+      active = false;
     };
   }, [t]);
-  const stats = totals(daily.values()).get(t.id),
-    raw = data?.raw;
-  const rate =
-    raw?.bitrate || (data?.seconds ? (8 * t.size) / data.seconds : 0);
-  const rows = [
-    ["Filename", data?.file.name],
-    ["Format", data?.file.name.split(".").pop()?.toUpperCase()],
-    ["Codec", raw?.codec],
-    ["Duration", data?.seconds ? clock(data.seconds) : ""],
-    ["Average bitrate", rate ? Math.round(rate / 1000) + " kb/s" : ""],
+  const stats = useMemo(() => totals(daily.values()).get(t.id), [t]);
+  const raw = data?.raw;
+  const seconds = data?.seconds || t.duration;
+  const rate = raw?.bitrate || (seconds ? (8 * t.size) / seconds : 0);
+  const ext = data?.file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1].toUpperCase();
+  const linked = catalog.sources.has(t.id);
+  const missing =
+    error || (!!data && (!data.file.size || data.file.size !== t.size));
+  const source = missing
+    ? "Missing"
+    : linked
+      ? "Linked"
+      : data
+        ? "Offline"
+        : undefined;
+  const audio: Fact[] = [
+    ["Codec", raw?.codec !== ext ? raw?.codec : undefined],
+    ["Average bitrate", rate ? Math.round(rate / 1000) + " kb/s" : undefined],
     [
       "Sample rate",
-      raw?.sampleRate ? raw.sampleRate.toLocaleString() + " Hz" : "",
+      raw?.sampleRate ? raw.sampleRate.toLocaleString() + " Hz" : undefined,
     ],
-    ["Bit depth", raw?.bitDepth ? raw.bitDepth + " bit" : ""],
-    ["Track gain", raw?.gain !== undefined ? raw.gain + " dB" : ""],
-    ["File size", mb(t.size)],
-    ["Source", catalog.sources.has(t.id) ? "Linked folder" : "Offline copy"],
-    ["Path", pathOf(t)],
-    ["Artwork", data?.dimensions],
+    ["Bit depth", raw?.bitDepth ? raw.bitDepth + " bit" : undefined],
+    ["Track gain", raw?.gain !== undefined ? raw.gain + " dB" : undefined],
+  ];
+  const libraryFacts: Fact[] = [
+    ["Album artist", t.albumArtist !== t.artist ? t.albumArtist : undefined],
+    ["Genre", t.genre !== "Unknown genre" ? t.genre : undefined],
+    ["Disc", t.disc ? String(t.disc) : undefined],
+    ["Track", t.number ? String(t.number) : undefined],
     ["Added", new Date(t.added).toLocaleDateString()],
     ["Plays", String(stats?.plays || 0)],
-    ["Last played", stats?.last ? new Date(stats.last).toLocaleString() : "—"],
+    [
+      "Last played",
+      stats?.last ? new Date(stats.last).toLocaleString() : undefined,
+    ],
+  ];
+  const file: Fact[] = [
+    ["Filename", data?.file.name],
+    ["Path", pathOf(t)],
+    ["Artwork", data?.dimensions],
   ];
   return (
-    <>
-      <div className="row tool-song">
-        <Cover t={t} />
-        <Details t={t} />
+    <section className="track-info">
+      <div className="track-heading">
+        <SongIdentity t={t} source={source} expanded />
       </div>
+      {missing && (
+        <p role="alert">Reconnect the folder or import this file again.</p>
+      )}
+      <dl className="track-metrics">
+        <div>
+          <dt>Format</dt>
+          <dd>{ext || raw?.codec || "—"}</dd>
+        </div>
+        <div>
+          <dt>Duration</dt>
+          <dd>{seconds ? clock(seconds) : "—"}</dd>
+        </div>
+        <div>
+          <dt>Size</dt>
+          <dd>{mb(t.size)}</dd>
+        </div>
+      </dl>
       <div className="tool-group">
         <RowButton onClick={() => panel("Edit details", <EditTrack t={t} />)}>
           Edit details & artwork
         </RowButton>
-        <RowButton onClick={() => visit("Artists", t.artist)}>
-          Go to artist
-        </RowButton>
-        <RowButton onClick={() => visit("Albums", albumId(t))}>
-          Go to album
-        </RowButton>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <dl className="facts">
-        {rows.map(([k, v]) =>
-          v ? (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ) : null,
+        {(t.artist !== "Unknown artist" || t.album !== "Unknown album") && (
+          <div className="track-links">
+            {t.artist !== "Unknown artist" && (
+              <button
+                aria-label="Go to artist"
+                onClick={() => visit("Artists", t.artist)}
+              >
+                <Icon name="Artists" />
+                Artist
+              </button>
+            )}
+            {t.album !== "Unknown album" && (
+              <button
+                aria-label="Go to album"
+                onClick={() => visit("Albums", albumId(t))}
+              >
+                <Icon name="Albums" />
+                Album
+              </button>
+            )}
+          </div>
         )}
-      </dl>
+      </div>
+      {audio.some(([, v]) => v) && (
+        <>
+          <h2>Audio</h2>
+          <Facts rows={audio} />
+        </>
+      )}
+      <h2>Library</h2>
+      <Facts rows={libraryFacts} />
+      {file.some(([, v]) => v) && (
+        <details className="track-file">
+          <summary>
+            File details
+            <Icon name="Right" />
+          </summary>
+          <Facts rows={file} />
+        </details>
+      )}
       <button className="wide destructive" onClick={() => remove([t])}>
         Remove from Loop
       </button>
-    </>
+    </section>
   );
 }
 export const info = (t: Track) =>

@@ -516,6 +516,7 @@ export function createPlayer({
       onChange();
     });
     el.onseeked = active(() => {
+      if (!document.hidden) onTime();
       previousTime = audio.currentTime;
       stopTail();
       savePosition();

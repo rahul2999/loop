@@ -4,13 +4,23 @@ Tap **Settings** at the right end of the bottom bar. You can keep using the mini
 
 | Section | Controls |
 | --- | --- |
-| Appearance | Follow the system or choose light or dark. Adjust cover size, tint Now Playing from artwork and switch to compact rows. |
+| Appearance | Follow the system or choose light or dark. Use compact library rows, adjust cover size and choose adaptive colours or interactive artwork. |
 | Playback | Remember position, change speed, set up listening modes, use intelligent shuffle, preload, try gapless transitions or crossfade for 2–12 seconds. |
 | Sound | Choose or save a three-band EQ preset, apply ReplayGain tags, compress loud passages or adjust stereo balance. |
-| Controls | Swipe the cover, set Previous behaviour, change seek steps and enable Media Session commands where available. View the local event log. |
-| Library | Choose a song sort order, skip matching imports, pause history or clear both Recently Played and Replay. |
+| Controls | Swipe the cover, set Previous behaviour, change seek steps and enable Media Session commands where available. Choose **View local log** to start or stop recording local events. |
+| Library | Choose a song sort order, skip matching imports, hide import summaries, pause history or clear both Recently Played and Replay. |
 | Storage & backup | Import, reconnect folders, rescan tags, check storage by album, artist or format, run Library health, save, verify or restore backups and remove imported copies. |
 | About Loop | Check offline status, look for an update, inspect the running commit or reset preferences. |
+
+## Personalise the player
+
+Under **Appearance → Now Playing**, **Adaptive colours** picks up tones from the current cover for the player background, play button and progress indicators. Sampling happens on the device. Missing and monochrome covers use the standard theme, as does Increase Contrast. Loop keeps your previous **Artwork colours** choice.
+
+**Interactive artwork** gently shrinks the cover on pause, adds depth to a sideways swipe and animates the change to cover-only view. Reduce Motion suppresses these effects. You can always tap the cover to hide or show controls. Set **Controls → Swipe artwork to skip** separately.
+
+## Dismiss a message
+
+Tap the × above the bottom bar or let the message disappear on its own. Successful imports appear for 4.5 seconds. Turn off **Library → Import summaries** to hide them. Import progress, **Stop import**, session-only warnings and failures stay available.
 
 ## Move music to another device
 
@@ -97,4 +107,4 @@ Background execution is managed by iOS. Loop preloads the next song and uses a s
 
 ### iPhone verification
 
-Test in Safari and from the Home Screen. Open Settings, tap Appearance and go back. No row should look selected. Check that vertical lists scroll, scrubbing stays on the same song and a cancelled drag leaves the player open. Try a track change and collapse while listening, then repeat with Reduce Motion enabled. Automated browser tests simulate touches and do not verify iOS system gestures.
+Test in Safari and from the Home Screen. Open Settings, tap Appearance and go back. No row should look selected. Check that vertical lists scroll. Scrub a few seconds forward and back quickly, release and check for a jump to the old position. Cancel a drag and check that the song continues. Try a track change and collapse while listening, then repeat with Reduce Motion enabled. Automated browser tests simulate touches and do not verify iOS system gestures.

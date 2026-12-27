@@ -28,7 +28,7 @@ The app icon uses a graphite infinity mark on a pearl-white field. Keep this sil
 | Icons | Consistent 22–24 px outlines. Filled transport glyphs. Selected tab uses a rounded highlight and heavier label |
 | Motion | Short press feedback, 190 ms tab transitions, 340 ms player expansion. Skip motion when Reduce Motion is on |
 
-Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Give each tab equal width. Use a solid bar when transparency is reduced or contrast is increased. Match the full width and 16 px label inset of grouped rows for standalone Clear and Remove actions. Support light, dark and system themes. Artwork tinting is optional. A missing cover gets a neutral tile with a vinyl record. Show actual art uncropped in the player.
+Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Give each tab equal width. Use a solid bar when transparency is reduced or contrast is increased. Match the full width and 16 px label inset of grouped rows for standalone Clear and Remove actions. Support light, dark and system themes. Limit adaptive colours to the mini-player and Now Playing. Sample a small copy of the active cover once, keep text legible in both themes and use the base palette for missing or neutral artwork and increased contrast. A missing cover gets a neutral tile with a vinyl record. Show actual art uncropped in the player.
 
 Respect safe-area insets. Reserve the actual height of both bottom bars in scrolling content. On short screens shrink the cover first, then allow scrolling. Keep controls reachable at 320 px width and 200% text. Centre the player within 480 px on wider displays.
 
@@ -49,19 +49,19 @@ For alphabetically sorted songs, search results, artists, albums and genres with
 
 Below the group, show **Recently Played** as a horizontal shelf of square covers. Keep the song title and artist above the mini-player on standard iPhones. Tap a cover to play or the heading to open the full list. Show **Recently Added** if listening history is disabled or empty.
 
-The [Settings](settings.md) screen groups folder selection, file imports and backups under Storage & backup. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
+The [Settings](settings.md) screen groups folder selection, file imports and backups under Storage & backup. During import show completed and total counts, allow cancellation between files and keep completed items. Place the result above the dock with an accessible close button and an expiry. Allow successful summaries to be muted separately from warnings. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
 
 ## Mini-player and Now Playing
 
 The mini-player sits 15 px from each edge above the tabs. Use a 60 px translucent surface, thin border, 44 px cover, title over artist, Pause or Play, then Next. Keep transport buttons separate from the cover and text button that opens Now Playing. A paused track stays visible.
 
-In the expanded player, place the square cover between 24 px gutters. Show queue position under Now Playing. Align the track title, artist and album left, with a heart on the right. Toggling it updates Favourites everywhere. Show elapsed and negative remaining time beneath a 5 px seek rail with a 44 px touch target. Use tabular digits. Preview the target while dragging, seek on release and disable seeking until duration is known.
+In the expanded player, place the square cover between 24 px gutters. Show queue position under Now Playing. Align the track title, artist and album left, with a heart on the right. Toggling it updates Favourites everywhere. Show elapsed and negative remaining time beneath a 5 px seek rail with a 44 px touch target. Use tabular digits. Preview the target while dragging. Commit once on release and hold that position through stale time updates until the seek finishes. Cancel without seeking. Disable seeking until duration is known.
 
 | Control, left to right | Behaviour |
 | --- | --- |
 | Shuffle | Keep the current track and shuffle upcoming items. Restore their original order when switched off |
 | Previous | Restart after three seconds. Otherwise return to the previous item or restart the first |
-| Play or Pause | Use a 66–82 px black circle. Reflect actual audio events and offer retry on failure |
+| Play or Pause | Use a 66–82 px high-contrast circle. Reflect actual audio events and offer retry on failure |
 | Next | Advance once. At the end stop unless repeat-all is enabled |
 | Repeat | Cycle off, all and one. Show a 1 for repeat-one. Manual Next still advances |
 
@@ -69,7 +69,7 @@ Song options and the sleep timer appear as short bottom sheets over the player. 
 
 Keep Previous and Next available to system controls and AirPods. Support absolute timeline scrubbing while keeping relative time jumps in the app. Check the Lock Screen, Control Centre and expanded Dynamic Island after playback changes.
 
-Tap the artwork to switch between the full controls and a cover-only view. Allow the listener to follow artist and album links directly. The timeline becomes more precise as the finger moves down. Replace the queue count with the A–B points or Play Once status while those features are active.
+Tap the artwork to switch between the full controls and a centred cover-only view. Make depth on swipe, play and pause scaling and the zoom animation optional. Respect Reduce Motion and avoid idle animation. Allow the listener to follow artist and album links directly. The timeline becomes more precise as the finger moves down. Replace the queue count with the A–B points or Play Once status while those features are active.
 
 Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Hide unavailable volume and route controls. Keep Queue accessible when output selection is handled by iOS.
 
@@ -80,6 +80,8 @@ Place Add in the Playlists header. Ask for a unique, nonblank name in a small di
 Search filters local titles, artists, albums, playlists and genres as the listener types. Show collection shortcuts above the songs. Clear restores the initial view. For zero results keep the query editable. Keep the last result reachable above the keyboard.
 
 ## Library tools
+
+Keep the song menu header to two lines with a labelled storage icon beside the title. Show full status, format, duration and size in Song information. Group technical and library details and collapse long paths under File details.
 
 Keep the four bottom tabs. Place pinned collections above the library categories and quick access to Folders, Smart mixes and Replay below the recent shelf. Put secondary tasks in the header menu and collection menus. Long press provides a shortcut to the same options. Keep move buttons alongside drag handles and offer Undo for removals. Use a single modal sheet with a visible close or back button for editing, library checks and insights.
 
