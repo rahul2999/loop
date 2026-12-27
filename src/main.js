@@ -2,23 +2,28 @@ import { storage } from "./ui/storage.js";
 import { backups } from "./ui/backups.js";
 import { prefs } from "./settings.js";
 import { settings } from "./ui/settings.js";
-import { accept } from "./library/formats.js";
+import { imports } from "./ui/imports.js";
+import { Catalog } from "./library/catalog.js";
 import { createPlayer } from "./player/controller.js";
 import { paint as draw, controls, time } from "./ui/player.js";
-import { renderLibrary, groups, view, categories, desc } from "./ui/library.js";
+import {
+  renderLibrary,
+  groups,
+  view,
+  categories,
+  desc,
+  markCurrent,
+} from "./ui/library.js";
 import { icon, esc, cover, btn } from "./ui/icons.js";
-import { metadata } from "./library/metadata.js";
 import { requestDB, read, write } from "./library/database.js";
-import { folderId, isAudio } from "./library/playlist.js";
-const sources = new Map();
+const catalog = new Catalog();
+const { find, sources } = catalog;
 let favourites = new Set();
 const $ = (s) => document.querySelector(s),
   audio = $("audio"),
   player = $("#player");
 const notice = (s) => ($("#notice").textContent = s);
-let db,
-  tracks = [],
-  tab = "Library",
+let tab = "Library",
   section = "",
   group = "",
   historyIds = [],
@@ -31,70 +36,27 @@ function save() {
 requestDB.onerror = () =>
   notice("Local storage unavailable. Try reopening Loop.");
 requestDB.onsuccess = async () => {
-  db = requestDB.result;
+  const db = requestDB.result;
   const state = await read("state", 0);
   if (state) ({ lists, historyIds } = state);
   const r = db.transaction("tracks").objectStore("tracks").getAll();
-  r.onsuccess = () => {
+  r.onerror = () => notice("Could not load your saved music.");
+  r.onsuccess = async () => {
     favourites = new Set(
       state?.favourites ?? r.result.filter((t) => t.liked).map((t) => t.id),
     );
-    tracks = r.result.map((t) =>
-      hydrate({ ...t, liked: favourites.has(t.id) }),
-    );
+    for (const record of r.result)
+      catalog.put({ ...record, liked: favourites.has(record.id) });
     render();
-    engine.restore(find);
-    for (const b of document.querySelectorAll("header button"))
-      b.disabled = false;
+    $("#menu").disabled = false;
+    await importer.reconnect();
+    await engine.restore(find);
   };
 };
-function hydrate(t) {
-  return { ...t, art: t.picture ? URL.createObjectURL(t.picture) : null };
-}
 $("header strong").insertAdjacentHTML("afterbegin", icon("Mark"));
-$("#files").accept = accept;
-
-$("#add").onclick = () => db && $("#files").click();
-$("#files").onchange = async (e) => {
-  const files = Array.from(e.target.files).filter(isAudio);
-  e.target.value = "";
-  if (!files.length)
-    return notice(
-      "Choose a supported audio file or video with an audio track.",
-    );
-  busy(true);
-  let n = 0,
-    d = 0,
-    f = 0;
-  for (const file of files) {
-    notice("Importing " + (n + d + f + 1) + " of " + files.length);
-    try {
-      const t = { ...(await metadata(file)), size: file.size };
-      if (find(t.id)) {
-        if (prefs.duplicates) {
-          d++;
-          continue;
-        }
-        t.id += ":" + crypto.randomUUID();
-      }
-      await write([
-        ["tracks", t.id, t],
-        ["audio", t.id, file],
-      ]);
-      tracks.push(hydrate({ ...t, liked: favourites.has(t.id) }));
-      n++;
-    } catch {
-      f++;
-    }
-  }
-  busy(false);
-  notice(n + " added · " + d + " duplicates · " + f + " failed");
-  render();
-};
-const find = (id) => tracks.find((t) => t.id === id);
 function render() {
   renderLibrary({
-    tracks,
+    tracks: catalog.items,
     find,
     lists,
     tab,
@@ -114,7 +76,7 @@ const engine = createPlayer({
     notice(message);
   },
   onPlay: (t) => {
-    if (!prefs.history) return;
+    if (!prefs.history || historyIds[0] === t.id) return;
     historyIds = [t.id, ...historyIds.filter((id) => id !== t.id)].slice(0, 20);
     save();
     if (tab === "Library" && !section) render();
@@ -123,6 +85,7 @@ const engine = createPlayer({
 const q = engine.queue;
 function paint() {
   draw(engine);
+  markCurrent(q.track);
 }
 let toastTimer;
 function toast(message) {
@@ -132,73 +95,38 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => box.classList.remove("visible"), 2100);
 }
-const folder = $("#folder");
-$("#browse").hidden = !("webkitdirectory" in folder);
-$("#browse").onclick = () => db && folder.click();
-folder.onchange = async () => {
-  const files = Array.from(folder.files).filter(isAudio);
-  folder.value = "";
-  if (!files.length) return notice("No audio found. Try Import files.");
-  busy(true);
-  let failed = 0;
-  for (const [index, file] of files.entries()) {
-    notice("Opening " + (index + 1) + " of " + files.length);
-    const id = folderId(file);
-    try {
-      if (find(id) && !sources.has(id)) continue;
-      const item = hydrate({
-        ...(await metadata(file)),
-        id,
-        liked: favourites.has(id),
-      });
-      sources.set(id, file);
-      const old = find(id);
-      if (old) {
-        if (old.art) URL.revokeObjectURL(old.art);
-        Object.assign(old, item);
-      } else tracks.push(item);
-    } catch {
-      failed++;
-    }
-  }
-  busy(false);
-  engine.restore(find);
-  notice(
-    files.length -
-      failed +
-      " available this session. Reopen the folder after restarting Loop." +
-      (failed ? " " + failed + " unreadable." : ""),
-  );
-  render();
-};
+const snapshot = () => ({
+  version: 1,
+  settings: { ...prefs },
+  historyIds: prefs.history ? historyIds : [],
+  playlists: Object.entries(lists).map(([name, tracks]) => ({ name, tracks })),
+  favourites: [...favourites],
+});
 const { busy, stats, remove, refresh } = storage({
   engine,
-  tracks: () => tracks,
-  setTracks: (value) => {
-    tracks = value;
-    section = group = "";
-  },
-  sources,
+  catalog,
   notice,
   render,
   paint,
-  hydrate,
+  reset() {
+    section = group = "";
+  },
+});
+const importer = imports({
+  engine,
+  catalog,
+  busy,
+  notice,
+  render,
+  snapshot,
+  liked: (id) => favourites.has(id),
 });
 backups({
   engine,
   notice,
   busy,
-  items: () => tracks,
-  snapshot: () => ({
-    version: 1,
-    settings: { ...prefs },
-    historyIds: prefs.history ? historyIds : [],
-    playlists: Object.entries(lists).map(([name, tracks]) => ({
-      name,
-      tracks,
-    })),
-    favourites: [...favourites],
-  }),
+  items: () => catalog.items,
+  snapshot,
   resolve: (t) => sources.get(t.id) || read("audio", t.id),
   async add(t, file) {
     const old = find(t.id);
@@ -207,11 +135,7 @@ backups({
       ["tracks", t.id, t],
       ["audio", t.id, file],
     ]);
-    if (old) {
-      sources.delete(t.id);
-      if (old.art) URL.revokeObjectURL(old.art);
-      Object.assign(old, hydrate(t));
-    } else tracks.push(hydrate(t));
+    catalog.put({ ...t, liked: favourites.has(t.id) });
     return true;
   },
   apply(merged, recent, queue, added) {
@@ -221,7 +145,7 @@ backups({
     }
     lists = merged.lists;
     merged.favourites.forEach((id) => favourites.add(id));
-    tracks.forEach((t) => (t.liked = favourites.has(t.id)));
+    catalog.items.forEach((t) => (t.liked = favourites.has(t.id)));
     if (recent && prefs.history)
       historyIds = [...new Set([...historyIds, ...recent])].slice(0, 20);
     if (queue && !engine.queue.track && engine.queue.restore(queue, find))
@@ -278,12 +202,14 @@ document.onclick = (e) => {
   if (categories.includes(a)) {
     section = a;
     render();
+    scrollTo(0, 0);
     return;
   }
   if (a.startsWith("group")) {
     group = groups[i];
     section = section || "Playlists";
     render();
+    scrollTo(0, 0);
     return;
   }
   if (a === "back") {
@@ -302,13 +228,26 @@ document.onclick = (e) => {
   }
   if (a.startsWith("more") || a === "options") {
     selected = a === "options" ? q.track : view[i];
+    const details = [
+      selected.artist,
+      selected.album,
+      selected.genre,
+      selected.number ? "Track " + selected.number : "",
+      selected.size ? (selected.size / 1048576).toFixed(1) + " MB" : "",
+      sources.has(selected.id) ? "Linked folder" : "Offline copy",
+    ]
+      .filter(Boolean)
+      .map(esc)
+      .join(" · ");
     const option = (action, title) => btn(action, title, title, 'class="row"');
     show(
       "options",
       btn("close", "Close", "‹ Close") +
         "<h2>" +
         esc(selected.title) +
-        '</h2><div class="group">' +
+        "</h2><p>" +
+        details +
+        '</p><div class="group">' +
         option(
           "like",
           selected.liked ? "Remove from Favourites" : "Add to Favourites",
@@ -373,10 +312,34 @@ document.onclick = (e) => {
     case "random":
       engine.start(view, 0, a === "random");
       break;
+    case "addMusic":
+      show(
+        "addMusic",
+        btn("close", "Close", "Done") +
+          '<h1>Add music</h1><div class="group">' +
+          ($("#browse").hidden
+            ? ""
+            : btn(
+                "browse",
+                "Open folder",
+                icon("Folder") + "Open folder",
+                'class="row"',
+              )) +
+          btn(
+            "import",
+            "Import files",
+            icon("Songs") + "Import files",
+            'class="row"',
+          ) +
+          "</div>",
+      );
+      break;
     case "browse":
+      player.close();
       $("#browse").click();
       break;
     case "import":
+      player.close();
       $("#add").click();
       break;
     case "new":
@@ -501,7 +464,10 @@ if ("serviceWorker" in navigator)
     .catch(() => notice("Offline launch unavailable. Reopen while connected."));
 
 settings({
-  stats,
+  stats() {
+    importer.controls();
+    stats();
+  },
   remove,
   refresh,
   apply() {

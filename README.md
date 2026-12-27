@@ -7,7 +7,7 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 ## Try the preview on iPhone
 
 1. Open Loop in Safari. Tap Share → Add to Home Screen. Enable Open as Web App if offered.
-2. Launch Loop from the new icon while online. Tap **Open folder** and select a music folder in Files. If unavailable, tap **Import files** to keep local copies.
+2. Launch Loop from the new icon while online. Tap **Open folder** and select a music folder in Files. Choose **Keep offline** when offered to avoid reselecting it at launch. If folder selection is unavailable, tap **Import files** to keep local copies.
 3. Open **Songs** and tap the first song. Tap the mini-player title to expand it. The heart saves a favourite. The three dots on a song let you create a playlist.
 4. Lock the phone before the song ends. Check whether the next track starts. Try your AirPods controls and check the Lock Screen.
 5. Open **Settings → About Loop** and check for “Loop is ready offline”. Switch to airplane mode, close Loop and reopen it from the icon. Try a track again.
@@ -35,10 +35,16 @@ Open the gear to change appearance, EQ, speed, crossfade, artwork swipes, sortin
 
 | Option | What happens when Loop reopens |
 | --- | --- |
-| Open folder | Select the same folder again. Loop reads audio in subfolders without saving another audio copy in its database. |
+| Keep offline | Loop copies the music once. Open the folder again to pick up changes. |
+| This session only | Pick the folder again at the next launch. No second audio copy is stored. |
+| Linked folder | On supported browsers Loop remembers the last folder and reconnects when read access is still granted. |
 | Import files | Copies stay in browser storage until removed or evicted. |
 
-Use **Settings → Storage & backup → Open or reconnect folder** to scan again. New files appear immediately after scanning. Restart before scanning to clear removed tracks. Download cloud files in Files before going offline. Folder selection depends on your browser and file provider.
+Tap **+ → Open folder** in Library to add more songs. Download cloud files before going offline. Under **Settings → Storage & backup**, you can keep linked tracks offline, reconnect a saved folder or forget it. Where write access is available, **Save settings in folder** writes a private snapshot to `Loop/settings.json`. [Learn how folder connections work](docs/settings.md#keep-a-folder-available).
+
+## Find your music
+
+In Songs, tap the sort label or direction arrow. Choose title, artist, album, genre, date added or file size. Albums follow disc and track tags. Run **Refresh metadata** once for older imports. Search ignores accents and can combine words from different fields. A playing queue retains its order.
 
 ## Back up your library
 
@@ -46,7 +52,7 @@ Open **Settings → Storage & backup** and choose **Back up entire library**. Re
 
 Use **Restore JSON** to import it on another device. Loop keeps existing songs with matching IDs. For a smaller file choose **Export playlists & settings**, which leaves out audio and the queue. See the [restore guide](docs/settings.md) for details.
 
-For references without audio, reopen the same root folder to reconnect entries. Moving tracks, changing the folder name or switching to imported copies changes their identifiers. Two folders with the same root name and identical paths share IDs. Imported copies match by filename, size and modification time.
+For references without audio, reopen the same root folder to reconnect entries. Moving tracks, changing the folder name or using Import files separately changes their identifiers. Keep offline preserves folder IDs. Two folders with the same root name and identical paths share IDs. Imported copies match by filename, size and modification time.
 
 ## What to expect
 

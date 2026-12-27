@@ -1,7 +1,7 @@
 export const choices = {
   theme: ["System", "Light", "Dark"],
   artwork: ["Small", "Medium", "Large"],
-  sort: ["Title", "Artist", "Album", "Date added"],
+  sort: ["Title", "Artist", "Album", "Genre", "Date added", "File size"],
   speed: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
   interval: [5, 10, 15, 30],
   fade: [0, 2, 4, 6, 8, 12],
@@ -26,6 +26,7 @@ export const defaults = {
   swipe: true,
   remote: true,
   sort: "Title",
+  reverse: false,
   history: true,
   duplicates: true,
 };
@@ -56,8 +57,23 @@ export function change(data) {
     return false;
   }
 }
+export const byName = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+}).compare;
+export function albumOrder(a, b) {
+  return (
+    (a.disc || 1) - (b.disc || 1) ||
+    (a.number || Infinity) - (b.number || Infinity) ||
+    byName(a.title, b.title)
+  );
+}
 export function compare(a, b) {
-  if (prefs.sort === "Date added") return b.added - a.added;
   const field = prefs.sort.toLowerCase();
-  return a[field].localeCompare(b[field]) || a.title.localeCompare(b.title);
+  let order;
+  if (field === "date added") order = b.added - a.added;
+  else if (field === "file size") order = (b.size || 0) - (a.size || 0);
+  else order = byName(a[field], b[field]);
+  order ||= field === "album" ? albumOrder(a, b) : byName(a.title, b.title);
+  return prefs.reverse ? -order : order;
 }

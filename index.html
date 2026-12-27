@@ -11,10 +11,22 @@
 <link rel="stylesheet" href="src/styles/player.css">
 <link rel="stylesheet" href="src/styles/settings.css">
 <link rel="stylesheet" href="src/styles/dock.css">
+<link rel="stylesheet" href="src/styles/library.css">
 <body>
 <header><strong>Loop</strong><button id="menu" aria-label="Settings" disabled>•••</button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
+<button hidden id="cancel-import">Stop import</button>
+<dialog id="folder-choice" aria-labelledby="folder-title">
+  <form method="dialog">
+    <h2 id="folder-title">Keep music offline?</h2>
+    <strong id="folder-count"></strong>
+    <p>Keep a copy in Loop to listen after reopening. Your originals stay in Files. Select the folder again to add new songs.</p>
+    <button class="pill" value="copy">Keep offline</button>
+    <button value="session">This session only</button>
+    <button value="cancel">Cancel</button>
+  </form>
+</dialog>
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="top"><button id="return" hidden></button><button id="done">Done</button></div>
   <h1 id="settings-title">Settings</h1>
@@ -24,10 +36,19 @@
   <section id="storage" hidden>
     <div class="group">
       <button id="add">Import files</button>
-      <button id="browse">Open or reconnect folder</button>
+      <button id="browse">Open folder</button>
+      <button hidden id="keep">Keep linked songs offline</button>
       <button id="refresh">Refresh metadata</button>
     </div>
     <p id="usage"></p>
+    <div hidden id="connection">
+      <h2 id="folder-name"></h2>
+      <div class="group">
+        <button id="rescan">Reconnect &amp; rescan</button>
+        <button id="sidecar">Save settings in folder</button>
+        <button id="forget">Forget connection</button>
+      </div>
+    </div>
     <h2>Backup</h2>
     <div class="group">
       <button id="full">Back up entire library</button>

@@ -31,12 +31,26 @@ export function createPlayer({
     if (!file) throw Error("Missing file");
     return playable(file);
   };
+  // Checkpoints only touch a small record, even for a queue of thousands.
+  function savePosition() {
+    if (!loaded || loaded !== queue.track) return;
+    checkpoint = pending ?? audio.currentTime;
+    if (!prefs.remember) return;
+    write([
+      [
+        "state",
+        "cursor",
+        { id: loaded.id, index: queue.index, position: checkpoint },
+      ],
+    ]).catch(() => onError("Could not save playback position."));
+  }
   function save() {
     if (loaded !== queue.track || !loaded) return;
     const pos = pending ?? audio.currentTime;
     checkpoint = pos;
     write([
       ["state", "playback", queue.snapshot(prefs.remember ? pos : 0)],
+      ["state", "cursor", null],
     ]).catch(() => onError("Could not save playback position."));
   }
   function sync() {
@@ -258,13 +272,13 @@ export function createPlayer({
     });
     el.onpause = active(() => {
       stopTail();
-      save();
+      savePosition();
       sync();
       onChange();
     });
     el.onseeked = active(() => {
       stopTail();
-      save();
+      savePosition();
       sync();
     });
     el.onerror = active(report);
@@ -274,7 +288,7 @@ export function createPlayer({
       active(() => {
         onTime();
         if (checkTimer() || audio.paused || loaded !== queue.track) return;
-        if (Math.abs(audio.currentTime - checkpoint) >= 5) save();
+        if (Math.abs(audio.currentTime - checkpoint) >= 5) savePosition();
         const left = (audio.duration - audio.currentTime) / prefs.speed;
         if (left > 0 && left < Math.max(12, prefs.fade + 6)) prepare();
         if (
@@ -292,10 +306,10 @@ export function createPlayer({
     spare = new Audio();
     bind(spare);
   }
-  window.addEventListener("pagehide", save);
+  window.addEventListener("pagehide", savePosition);
   document.addEventListener("visibilitychange", () => {
     checkTimer();
-    save();
+    savePosition();
   });
   function remote() {
     if (!session) return;
@@ -374,7 +388,17 @@ export function createPlayer({
       audio.paused ? resume() : audio.pause();
     },
     async restore(find) {
-      const data = await read("state", "playback");
+      const [data, cursor] = await Promise.all([
+        read("state", "playback"),
+        read("state", "cursor"),
+      ]);
+      if (
+        cursor &&
+        data &&
+        cursor.id === data.ids[data.index] &&
+        cursor.index === data.index
+      )
+        data.position = cursor.position;
       if (!queue.track && queue.restore(data, find))
         await load(false, prefs.remember ? data.position : 0);
     },

@@ -8,7 +8,7 @@ Loop is an offline-first iPhone web app with a light, monochrome interface. This
 | --- | --- | --- |
 | Loop and a Settings gear | Collapse, centred title, More | Loop and a Settings gear |
 | Large Library heading | Square cover | Large Playlists heading and Add |
-| Five compact navigation rows | Title, artist and heart | Favourites pinned first |
+| Six compact navigation rows | Title, artist and heart | Favourites pinned first |
 | Recently Played shelf | Seek bar and times | Cover, name, count and More per row |
 | Mini-player above tabs | Five transport controls, then queue and available output controls | Mini-player above tabs |
 
@@ -38,11 +38,12 @@ Respect safe-area insets. Reserve the actual height of both bottom bars in scrol
 
 **Populated library.** Place one light group of 48 px rows beneath the heading. Each has a leading icon, text and a trailing chevron. Make the whole row tappable.
 
-1. **Songs** opens an alphabetical list with title, artist and thumbnail. Tap a song to play from that point in the displayed order.
+1. **Songs** opens a sortable list with title, artist and thumbnail. Tap a song to play from that point in the displayed order.
 2. **Albums** opens a two-column grid. Album detail follows disc and track order, with Play and Shuffle above the list.
 3. **Artists** groups albums and individual tracks by artist.
 4. **Genres** opens filtered song lists. Untagged songs remain available under Songs.
 5. **Recently Added** orders tracks by import time, newest first.
+6. **Favourites** gives direct access to liked songs.
 
 Below the group, show **Recently Played** as a horizontal shelf of 140 px square covers. Leave part of the next cover visible. Allow two lines for album title and one for artist. Move an album to the front on playback, deduplicate by album ID and open its detail on tap. Hide an empty shelf.
 
@@ -74,7 +75,7 @@ Search filters local titles, artists, albums and playlists as the listener types
 
 Keep audio outside the view lifecycle. Use a second reusable audio element for preloading and optional crossfade. Route on-screen commands and supported Media Session actions through one queue controller. Publish metadata and valid position updates on track changes and seeks. Guard each action registration independently. Restore the last track and position paused after a cold launch.
 
-Open folder reads a user-selected hierarchy into a session map keyed by relative path. Persist playlist references and favourites separately. On restart the listener reselects the folder. Offer a compact reference export and a full JSON backup with original audio and metadata. Import files follows a separate persistent path. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
+Open folder reads a user-selected hierarchy into a session map keyed by relative path. Persist playlist references and favourites separately. Remember the last directory handle where available and check permission before reconnecting. Offer offline copies as an alternative to session access, preserving relative IDs. Only write a settings snapshot after explicit confirmation. Offer a compact reference export and a full JSON backup with original audio and metadata. Import files follows a separate persistent path. Use separate IndexedDB stores for audio blobs, track records and user state. Write each blob and its track record in one transaction. Reconcile incomplete writes on startup. If a copy disappears, mark it unavailable and offer re-import. Never modify originals. Cache the app shell separately with a service worker. An app update must preserve the library and wait for playback to finish before reloading.
 
 Browser storage can be evicted. Show estimated usage when available and explain that clearing site data can remove the library. Avoid promising automatic folder sync. Render imported tags as text and ignore external artwork URLs.
 

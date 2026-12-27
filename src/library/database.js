@@ -13,10 +13,16 @@ const read = (k, id) =>
 function write(entries) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(
-      entries.map((x) => x[0]),
+      [...new Set(entries.map((x) => x[0]))],
       "readwrite",
     );
-    for (const [k, id, v] of entries) tx.objectStore(k).put(v, id);
+    try {
+      for (const [k, id, v] of entries) tx.objectStore(k).put(v, id);
+    } catch (error) {
+      tx.abort();
+      reject(error);
+      return;
+    }
     tx.oncomplete = resolve;
     tx.onabort = () => reject(tx.error);
   });

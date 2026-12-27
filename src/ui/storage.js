@@ -1,16 +1,8 @@
 import { clearImports, read, write } from "../library/database.js";
 import { metadata } from "../library/metadata.js";
 const $ = (s) => document.querySelector(s);
-export function storage({
-  engine,
-  tracks,
-  setTracks,
-  sources,
-  notice,
-  render,
-  paint,
-  hydrate,
-}) {
+export function storage({ engine, catalog, notice, render, paint, reset }) {
+  const { sources } = catalog;
   function busy(value) {
     for (const id of [
       "add",
@@ -20,16 +12,20 @@ export function storage({
       "restore",
       "full",
       "export",
+      "keep",
+      "rescan",
+      "forget",
+      "sidecar",
     ])
       $("#" + id).disabled = value;
   }
   async function stats() {
-    const local = tracks().filter((t) => !sources.has(t.id));
+    const local = catalog.items.filter((t) => !sources.has(t.id));
     $("#remove").disabled = $("#add").disabled || !local.length;
     const summary =
       local.length + " imported · " + sources.size + " in folders";
     const usage = $("#usage");
-    usage.textContent = summary + " · Reopen folders each session.";
+    usage.textContent = summary;
     try {
       const { usage: bytes, quota } = await navigator.storage.estimate();
       if (Number.isFinite(bytes) && quota)
@@ -39,7 +35,7 @@ export function storage({
           (bytes / 1048576).toFixed(1) +
           " MB of " +
           (quota / 1048576).toFixed(0) +
-          " MB. Reopen folders each session.";
+          " MB.";
     } catch {}
   }
   async function remove() {
@@ -47,14 +43,8 @@ export function storage({
     try {
       await clearImports();
       engine.removeImports();
-      setTracks(
-        tracks().filter((t) => {
-          if (sources.has(t.id)) return true;
-          if (t.art) URL.revokeObjectURL(t.art);
-          return false;
-        }),
-      );
-
+      catalog.removeCopies();
+      reset();
       render();
       paint();
       notice("Imported copies removed. Your original files are unchanged.");
@@ -67,7 +57,7 @@ export function storage({
   async function refresh() {
     busy(true);
     let count = 0;
-    for (const t of tracks()) {
+    for (const t of catalog.items) {
       try {
         const file = sources.get(t.id) || (await read("audio", t.id));
         const item = {
@@ -77,8 +67,7 @@ export function storage({
           size: file.size,
         };
         if (!sources.has(t.id)) await write([["tracks", t.id, item]]);
-        if (t.art) URL.revokeObjectURL(t.art);
-        Object.assign(t, { picture: null }, hydrate(item));
+        catalog.put(item, sources.get(t.id));
         count++;
       } catch {}
     }
@@ -86,7 +75,7 @@ export function storage({
     render();
     paint();
     engine.configure();
-    notice("Refreshed " + count + " of " + tracks().length + " tracks.");
+    notice("Refreshed " + count + " of " + catalog.items.length + " tracks.");
   }
   return { busy, stats, remove, refresh };
 }

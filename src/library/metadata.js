@@ -1,5 +1,7 @@
 export async function metadata(file) {
   const t = {
+    size: file.size,
+    modified: file.lastModified,
     title: file.name.replace(/\.[^.]+$/, ""),
     artist: "Unknown artist",
     album: "Unknown album",
@@ -36,8 +38,10 @@ export async function metadata(file) {
       TPE1: "artist",
       TALB: "album",
       TCON: "genre",
+      TRCK: "number",
+      TPOS: "disc",
     }[key];
-    if (field)
+    if (typeof field === "string")
       t[field] =
         new TextDecoder(
           ["windows-1252", "utf-16", "utf-16be", "utf-8"][v[0]] || "utf-8",
@@ -45,6 +49,8 @@ export async function metadata(file) {
           .decode(v.slice(1))
           .split("\0")[0]
           .trim() || t[field];
+    if (field === "disc" || field === "number")
+      t[field] = parseInt(t[field], 10) || null;
     if (key === "APIC") {
       const end = v.indexOf(0, 1),
         mime = str(v.slice(1, end));
@@ -66,6 +72,8 @@ async function mp4(file, t) {
     "©ART": "artist",
     "©alb": "album",
     "©gen": "genre",
+    trkn: "number",
+    disk: "disc",
   };
   async function walk(start, end, path) {
     for (let i = start; i + 8 <= end && --budget > 0; ) {
@@ -98,7 +106,16 @@ async function mp4(file, t) {
               v.size,
               format === 13 ? "image/jpeg" : "image/png",
             );
-        } else if (Object.hasOwn(fields, path) && v.size < 65536)
+        } else if ((path === "trkn" || path === "disk") && v.size >= 4) {
+          t[fields[path]] = new DataView(
+            await v.slice(0, 4).arrayBuffer(),
+          ).getUint16(2);
+        } else if (
+          Object.hasOwn(fields, path) &&
+          v.size < 65536 &&
+          path !== "trkn" &&
+          path !== "disk"
+        )
           t[fields[path]] =
             (await v.text()).replaceAll("\0", "").trim() || t[fields[path]];
       } else if (

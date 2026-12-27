@@ -1,0 +1,228 @@
+import {
+  allowed,
+  folderSelection,
+  ingest,
+  saveSidecar,
+  scanDirectory,
+} from "../library/folders.js";
+import { accept, isAudio } from "../library/formats.js";
+import { read, write } from "../library/database.js";
+import { prefs } from "../settings.js";
+
+const $ = (s) => document.querySelector(s);
+const canLink = typeof window.showDirectoryPicker === "function";
+const persist = (t, file) =>
+  write([
+    ["tracks", t.id, t],
+    ["audio", t.id, file],
+  ]);
+export function imports({
+  catalog,
+  liked,
+  busy,
+  notice,
+  render,
+  engine,
+  snapshot,
+}) {
+  const input = $("#files"),
+    folder = $("#folder"),
+    sheet = $("#folder-choice");
+  let handle,
+    stopped = false;
+  input.accept = accept;
+  $("#browse").hidden = !canLink && !("webkitdirectory" in folder);
+  $("#add").onclick = () => input.click();
+  $("#cancel-import").onclick = () => {
+    stopped = true;
+  };
+  function controls() {
+    $("#connection").hidden = !handle;
+    $("#folder-name").textContent = handle?.name || "";
+    $("#keep").hidden = !catalog.sources.size;
+  }
+  async function load(files, copy, failures = 0) {
+    if (!files.length) {
+      notice("No readable music found. Try Import files.");
+      return;
+    }
+    const changed =
+      copy &&
+      files.some(({ id, file }) => {
+        if (!id || catalog.sources.has(id)) return false;
+        const old = catalog.find(id);
+        return (
+          old && (old.size !== file.size || old.modified !== file.lastModified)
+        );
+      });
+    if (
+      changed &&
+      !confirm(
+        "Replace changed offline copies with files at the same folder paths? Your originals will stay in Files.",
+      )
+    )
+      return;
+    stopped = false;
+    busy(true);
+    $("#cancel-import").hidden = false;
+    try {
+      const result = await ingest(files, {
+        catalog,
+        copy,
+        liked,
+        persist,
+        duplicates: prefs.duplicates,
+        cancelled: () => stopped,
+        progress: (n, total) =>
+          notice((copy ? "Saving " : "Opening ") + n + " of " + total),
+      });
+      const status = [result.saved + (copy ? " saved offline" : " linked")];
+      if (result.skipped) status.push(result.skipped + " already available");
+      if (result.failed + failures)
+        status.push(result.failed + failures + " failed");
+      if (result.stopped) status.push(result.full ? "Storage full" : "Stopped");
+      if (!copy && !handle) status.push("Session only");
+      notice(status.join(" · "));
+      render();
+      await engine.restore(catalog.find);
+    } finally {
+      $("#cancel-import").hidden = true;
+      controls();
+      busy(false);
+    }
+  }
+  input.onchange = () => {
+    const files = Array.from(input.files)
+      .filter(isAudio)
+      .map((file) => ({ file }));
+    input.value = "";
+    return load(files, true);
+  };
+  folder.onchange = () => {
+    const files = folderSelection(folder.files);
+    folder.value = "";
+    if (!files.length) return notice("No audio files found.");
+    const mb = files.reduce((sum, { file }) => sum + file.size, 0) / 1048576;
+    $("#folder-count").textContent =
+      files.length +
+      " song" +
+      (files.length === 1 ? "" : "s") +
+      " · " +
+      (mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : Math.ceil(mb) + " MB");
+    sheet.returnValue = "";
+    sheet.onclose = () => {
+      const action = sheet.returnValue;
+      sheet.onclose = null;
+      if (action === "copy" || action === "session")
+        load(files, action === "copy");
+    };
+    sheet.showModal();
+  };
+  async function open(dir, interactive, remember = false) {
+    busy(true);
+    try {
+      if (!(await allowed(dir, interactive))) {
+        notice("Reconnect “" + dir.name + "” in Settings → Storage & backup.");
+        return;
+      }
+      notice("Reading " + dir.name + "…");
+      const { files, failures } = await scanDirectory(dir);
+      let remembered = true;
+      if (remember && files.length) {
+        handle = dir;
+        try {
+          await write([["state", "directory", dir]]);
+        } catch {
+          remembered = false;
+        }
+      }
+      await load(files, false, failures);
+      if (!remembered)
+        notice(
+          "Folder open for this session. Choose Keep offline to save copies.",
+        );
+    } catch {
+      notice(
+        "Could not read this folder. Reconnect it or choose another folder.",
+      );
+    } finally {
+      controls();
+      busy(false);
+    }
+  }
+  $("#browse").onclick = async () => {
+    if (!canLink) return folder.click();
+    try {
+      const dir = await window.showDirectoryPicker({
+        id: "loop-music",
+        mode: "read",
+      });
+      await open(dir, true, true);
+    } catch (e) {
+      if (e.name !== "AbortError")
+        notice("Folder access unavailable. Try Import files.");
+    }
+  };
+  $("#rescan").onclick = () => {
+    $("#settings").close();
+    return open(handle, true);
+  };
+  $("#forget").onclick = async () => {
+    try {
+      await write([["state", "directory", null]]);
+      handle = null;
+      controls();
+      $("#feedback").textContent =
+        "Connection forgotten. Linked songs stay until Loop closes.";
+    } catch {
+      $("#feedback").textContent = "Could not forget the folder.";
+    }
+  };
+  $("#keep").onclick = () => {
+    if (
+      !confirm(
+        "Store offline copies of " +
+          catalog.sources.size +
+          " linked tracks in Loop?",
+      )
+    )
+      return;
+    $("#settings").close();
+    return load(
+      [...catalog.sources].map(([id, file]) => ({ id, file })),
+      true,
+    );
+  };
+  $("#sidecar").onclick = async () => {
+    if (
+      !confirm(
+        "Save preferences, playlists, favourites and enabled history in " +
+          handle.name +
+          "/Loop/settings.json? This replaces any previous Loop settings there.",
+      )
+    )
+      return;
+    try {
+      await saveSidecar(handle, snapshot());
+      $("#feedback").textContent =
+        "Saved Loop/settings.json. Use Restore JSON to load it.";
+    } catch {
+      $("#feedback").textContent =
+        "Could not save settings. Check write access or use Export playlists & settings.";
+    }
+  };
+  controls();
+  return {
+    controls,
+    async reconnect() {
+      if (!canLink) return;
+      try {
+        handle = await read("state", "directory");
+      } catch {
+        return;
+      }
+      controls();
+      if (handle) await open(handle, false);
+    },
+  };
+}

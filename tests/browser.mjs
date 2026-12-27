@@ -67,6 +67,7 @@ test("mobile settings, local import, playback and offline readiness", {
     chrome,
     [
       "--headless",
+      "--window-size=390,844",
       "--disable-gpu",
       "--no-first-run",
       "--no-default-browser-check",
@@ -136,7 +137,37 @@ async function exercise() {
     $("#files").files = input.files;
     $("#files").dispatchEvent(new Event("change"));
     await wait(() => $("[data-do=Songs]"), "Import");
+    const folder = new DataTransfer();
+    const second = new File([b], "alpha.wav", { type: "audio/wav" });
+    Object.defineProperty(second, "webkitRelativePath", {
+      value: "Music/alpha.wav",
+    });
+    folder.items.add(second);
+    $("#folder").files = folder.files;
+    $("#folder").dispatchEvent(new Event("change"));
+    await wait(() => $("#folder-choice").open, "Folder options");
+    click('#folder-choice [value="copy"]');
+    await wait(
+      () =>
+        $("#notice").textContent.includes("saved offline") &&
+        !$("#add").disabled &&
+        $("[data-do=Songs] small").textContent === "2",
+      "Folder import",
+    );
+    const { read } = await import("/src/library/database.js");
+    const copy = await read("audio", "folder:Music/alpha.wav");
+    if (copy?.size !== b.byteLength) throw Error("Saved folder audio");
+    click("[data-do=Albums]");
+    if (!$(".albums .album")) throw Error("Album layout");
+    click("[data-do=back]");
     click("[data-do=Songs]");
+    if (!$("[data-do=song0]").textContent.includes("alpha"))
+      throw Error("Song order");
+    click("[data-do=direction]");
+    if (!$("[data-do=song0]").textContent.includes("silence"))
+      throw Error("Reverse order");
+    if (document.documentElement.scrollWidth > innerWidth)
+      throw Error("Overflow");
     click("[data-do=song0]");
     await wait(
       () => !$("audio").paused && $("audio").currentTime > 0,

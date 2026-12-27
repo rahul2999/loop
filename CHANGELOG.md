@@ -2,6 +2,10 @@
 
 ## Preview updates
 
+- Added offline folder copies, remembered connections and optional settings snapshots on supported browsers.
+- Added inline sorting, album artwork grid, disc and track order, Favourites shortcut and multi-field search.
+- Indexed the library, batched long lists and reduced playback checkpoint writes.
+
 - Added settings for appearance, playback, sound, controls, storage and history, plus floating navigation and a separate mini-player.
 - Added full library JSON backup and restore alongside compact playlist exports.
 - Expanded file handling, including MP4 tags and PCM AIFF conversion. Playback still depends on the device and codec.

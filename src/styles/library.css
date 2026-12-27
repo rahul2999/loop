@@ -1,0 +1,263 @@
+main .title {
+  gap: 18px;
+}
+.title h1 {
+  min-width: 0;
+  line-height: 1.12;
+  margin: 18px 0 22px;
+}
+.circle {
+  border-radius: 50%;
+  background: var(--surface);
+  flex: none;
+}
+.circle svg {
+  width: 21px;
+}
+main .back {
+  margin: 8px 0 -10px -5px;
+  gap: 2px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.categories {
+  border-radius: 20px;
+}
+.categories .row {
+  min-height: 55px;
+  gap: 10px;
+  border-bottom: 0;
+  position: relative;
+}
+.categories .row:not(:last-child)::after,
+.song:not(:last-child)::after,
+.collection .row:not(:last-child)::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  position: absolute;
+  inset: auto 0 0 60px;
+  transform: scaleY(0.65);
+}
+.categories .row svg:first-child {
+  margin-right: 5px;
+}
+.categories .row span {
+  letter-spacing: -0.025em;
+  font-weight: 500;
+}
+.categories .row small,
+.sortbar small {
+  font-variant-numeric: tabular-nums;
+}
+.categories .row svg:last-child,
+.collection .row > svg {
+  width: 15px;
+  color: var(--muted);
+  opacity: 0.65;
+}
+main .shelf {
+  scroll-snap-type: x proximity;
+  padding: 0 20px 12px 0;
+}
+.shelf button {
+  scroll-snap-align: start;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.shelf small,
+.album small {
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-top: 2px;
+}
+.shelf .cover,
+.album .cover {
+  border-radius: 15px;
+}
+.cover img {
+  display: block;
+}
+main .cover img {
+  object-fit: cover;
+}
+main .cover {
+  position: relative;
+}
+main .cover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #80808020;
+  border-radius: inherit;
+}
+.albums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px 15px;
+}
+.album {
+  width: 100%;
+  text-align: left;
+  display: block;
+}
+.album .cover {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  margin-bottom: 10px;
+  box-shadow: 0 5px 15px #13131a0d;
+}
+.album span,
+.shelf span {
+  display: block;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-size: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.album small {
+  font-size: 13px;
+}
+.collection .row,
+.song {
+  position: relative;
+}
+.collection .row {
+  min-height: 76px;
+}
+.collection .cover {
+  width: 56px;
+  border-radius: 12px;
+}
+.collection .row:not(:last-child)::after {
+  left: 69px;
+}
+.song .row,
+.collection .row {
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+.song .row small,
+.collection .row small {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.song .row > svg {
+  width: 14px;
+}
+.song .row[aria-current="true"],
+.dark .song .row[aria-current="true"] {
+  color: #0872df;
+  font-weight: 650;
+}
+.dark .song .row[aria-current="true"] {
+  color: #74b9ff;
+}
+.song button:last-child {
+  color: var(--muted);
+}
+.song button:last-child svg {
+  width: 21px;
+}
+.sortbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -12px -6px 0 0;
+}
+.sortbar small {
+  flex: 1;
+}
+.sortbar label {
+  position: relative;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.sortbar label svg {
+  width: 14px;
+}
+.sortbar select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.sortbar label:focus-within {
+  outline: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.sortbar button svg {
+  width: 21px;
+}
+.sortbar + .bar {
+  margin: 4px 0 18px;
+}
+.bar button {
+  min-height: 48px;
+  border-radius: 16px;
+}
+.load-more {
+  display: block;
+  margin: 12px auto;
+  grid-column: 1 / -1;
+}
+#folder-choice {
+  width: min(93%, 430px);
+  height: auto;
+  border-radius: 26px;
+  margin: auto auto calc(12px + env(safe-area-inset-bottom));
+  padding: 24px;
+  text-align: center;
+}
+#folder-choice h2 {
+  margin: 6px 0 10px;
+}
+#folder-choice strong {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+#folder-choice p {
+  max-width: 30ch;
+  margin: 16px auto 22px;
+}
+#folder-choice button {
+  width: 100%;
+  margin: 2px 0;
+  font-size: 16px;
+  min-height: 48px;
+}
+#folder-choice button:last-child {
+  color: var(--muted);
+}
+#folder-choice::backdrop {
+  background: #0006;
+  backdrop-filter: blur(5px);
+}
+#player[data-mode="options"] p,
+#notice {
+  overflow-wrap: anywhere;
+}
+#cancel-import {
+  color: var(--muted);
+  font-size: 15px;
+}
+@media (max-width: 350px) {
+  .albums {
+    gap: 16px 10px;
+  }
+  .bar button {
+    gap: 5px;
+  }
+}

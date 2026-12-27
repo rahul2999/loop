@@ -41,7 +41,11 @@ test("full library is valid JSON and restores identical file bytes, tags and ref
   const data = await unpack(blob, async (t, f) => {
     seen.push(t.id);
     const original = files.get(t.id);
-    assert.deepEqual(t, { ...songs[seen.length - 1], size: original.size });
+    assert.deepEqual(t, {
+      ...songs[seen.length - 1],
+      size: original.size,
+      modified: original.lastModified,
+    });
     assert.deepEqual(await f.arrayBuffer(), await original.arrayBuffer());
     assert.equal(f.lastModified, 120);
   });

@@ -50,6 +50,7 @@ const sections = [
     "Library",
     [
       ["sort", "Sort songs by"],
+      ["reverse", "Reverse order"],
       ["duplicates", "Skip matching files"],
       ["history", "Listening history"],
     ],

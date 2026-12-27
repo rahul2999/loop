@@ -1,4 +1,7 @@
 const paths = {
+  Ascending: "M4 7l4-4 4 4M8 3v18M14 7h2m-2 5h5m-5 5h7",
+  Descending: "M4 17l4 4 4-4M8 3v18M14 7h7m-7 5h5m-5 5h2",
+  Favourites: "M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12Z",
   Settings:
     "M10 2h4l.6 2.6 2 .9 2.3-1.3 2.5 3.6-1.9 2 .3 2.2 1.9 1.8-1.8 4-2.7-.4-1.7 1.4-.3 2.8H9l-.5-2.8-1.8-1.4-2.7.4-1.8-4 2-1.8.3-2.2-1.9-2 2.5-3.6 2.3 1.3 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0",
   Appearance: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Zm0 4v12a6 6 0 0 0 0-12Z",
@@ -66,7 +69,9 @@ const cover = (t, cls = "") =>
   '<div class="cover ' +
   cls +
   '">' +
-  (t.art ? '<img alt="" src="' + t.art + '">' : icon("Record")) +
+  (t.art
+    ? '<img loading="lazy" decoding="async" alt="" src="' + t.art + '">'
+    : icon("Record")) +
   "</div>";
 const btn = (action, label, html = icon(label), attrs = "") =>
   '<button data-do="' +
