@@ -205,3 +205,34 @@ test("letter shortcuts preserve sort direction, fold accents and group numbers",
   assert.deepEqual(stops(names.slice(0, 12)), []);
   assert.deepEqual(stops(Array(60).fill("Only")), []);
 });
+
+test("cancelling an import leaves committed files usable and retrying fills only the gaps", async () => {
+  const catalog = new Catalog();
+  const files = ["A", "B", "C"].map((name) => ({
+    file: new File(["audio"], name + ".mp3", { lastModified: 4 }),
+  }));
+  const stored = [];
+  const options = {
+    catalog,
+    copy: true,
+    duplicates: true,
+    liked: () => false,
+    progress() {},
+    persist: async (track) => {
+      stored.push(track.id);
+    },
+    cancelled: () => stored.length === 1,
+  };
+  const interrupted = await ingest(files, options);
+  assert.equal(interrupted.stopped, true);
+  assert.equal(catalog.items.length, 1);
+  assert.equal(catalog.items[0].id, stored[0]);
+  const retry = await ingest(files, { ...options, cancelled: () => false });
+  assert.equal(retry.skipped, 1);
+  assert.equal(retry.saved, 2);
+  assert.equal(new Set(stored).size, 3);
+  assert.deepEqual(
+    catalog.items.map((t) => t.title),
+    ["A", "B", "C"],
+  );
+});

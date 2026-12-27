@@ -9,6 +9,8 @@
 #settings {
   overscroll-behavior: contain;
 }
+dialog.tool,
+#player .quick,
 #settings-body,
 #player:not([data-mode="playing"]),
 header:has(.back) ~ #stage main {
@@ -58,6 +60,15 @@ header:has(.back) ~ #stage main {
   #player .quick[open]::backdrop,
   #folder-choice[open]::backdrop {
     animation: loop-dim 0.2s ease-out;
+  }
+  dialog[open]::backdrop {
+    transition: opacity 150ms ease-out;
+  }
+  #player[open][data-exiting]::backdrop,
+  #player .quick[open][data-exiting]::backdrop,
+  dialog.tool[data-exiting]::backdrop {
+    animation: none;
+    opacity: 0;
   }
   #mini:not(:empty) {
     animation: loop-rise 0.24s ease-out;

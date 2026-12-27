@@ -7,6 +7,7 @@ import {
   settle,
   dismiss,
   finishBack,
+  slideOut,
 } from "../src/gestures/motion.ts";
 
 test("tiny movement and diagonal scrolling cannot select a directional gesture", () => {
@@ -72,4 +73,57 @@ test("an interrupted dismissal never closes the next screen", () => {
   node.dataset.mode = "queue";
   animations.at(-1).onfinish();
   assert.equal(node.open, true);
+});
+
+test("right dismissal continues from the exact drag offset, preserves corners and cancels on a new view", () => {
+  globalThis.window = {
+    innerWidth: 390,
+    matchMedia: () => ({ matches: false }),
+  };
+  const animations = [];
+  const dialog = {
+    open: true,
+    offsetWidth: 370,
+    dataset: { mode: "options" },
+    style: {
+      removeProperty(key) {
+        delete this[key];
+      },
+    },
+    removeAttribute(name) {
+      if (name === "data-exiting") delete this.dataset.exiting;
+    },
+    animate(frames, options) {
+      const animation = {
+        frames,
+        options,
+        cancel() {
+          this.cancelled = true;
+        },
+      };
+      animations.push(animation);
+      return animation;
+    },
+  };
+  let count = 0;
+  const close = () => count++;
+  drag(dialog, "X", 124);
+  const initial = dialog.style.transform;
+  slideOut(dialog, close, 124, 350);
+  const outgoing = animations[0];
+  assert.deepEqual(outgoing.frames[0], { transform: initial });
+  assert.match(outgoing.frames[1].transform, /400px/);
+  assert.equal(outgoing.options.fill, "forwards");
+  assert.equal(dialog.dataset.exiting, "");
+  enter(dialog, "forward");
+  assert.ok(outgoing.cancelled);
+  outgoing.onfinish();
+  assert.equal(count, 0);
+  assert.equal(dialog.dataset.exiting, undefined);
+  drag(dialog, "X", 278);
+  slideOut(dialog, close, 278, 120);
+  assert.ok(animations.at(-1).options.duration < outgoing.options.duration);
+  animations.at(-1).onfinish();
+  assert.equal(count, 1);
+  assert.equal(dialog.dataset.exiting, undefined);
 });

@@ -1,6 +1,7 @@
 import { useState, useLayoutEffect, useRef } from "react";
 import { create } from "zustand";
 import { library } from "../stores/playback.ts";
+import { present } from "../services/dom.ts";
 import { Icon } from "./Shared.tsx";
 
 type Request = {
@@ -25,8 +26,8 @@ export function PlaylistPrompt() {
   useLayoutEffect(() => {
     if (!request) return;
     setText(request.original);
-    dialog.current!.showModal();
-    dialog.current?.querySelector("input")?.focus();
+    const node = dialog.current!;
+    present(node, node.querySelector("input"));
   }, [request]);
   if (!request) return null;
   const { original, remove, confirm } = request;

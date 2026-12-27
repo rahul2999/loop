@@ -12,7 +12,7 @@ Loop is an offline-first iPhone web app with a light, monochrome interface. This
 | Recently Played shelf | Seek bar and times | Cover, name, count and disclosure arrow |
 | Mini-player above tabs | Five transport controls, then queue and available output controls | Mini-player above tabs |
 
-Keep four tabs in order, Library, Playlists, Search and Settings. The mini-player and tabs remain available while browsing Settings. Opening Settings or returning to its list focuses the heading. Show a focus ring when a keyboard user tabs to a control. Selecting the previous tab restores its view and scroll position. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
+Keep four tabs in order, Library, Playlists, Search and Settings. The mini-player and tabs remain available while browsing Settings. Opening Settings or returning to its list focuses the heading. Focus each named dialog as it opens, including Now Playing, without highlighting the first action. Focus the name field when creating or renaming a playlist. Show a focus ring when a keyboard user tabs to a control. Selecting the previous tab restores its view and scroll position. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
 
 ## Visual system
 
@@ -65,13 +65,13 @@ In the expanded player, place the square cover between 24 px gutters. Show queue
 | Next | Advance once. At the end stop unless repeat-all is enabled |
 | Repeat | Cycle off, all and one. Show a 1 for repeat-one. Manual Next still advances |
 
-Song options and the sleep timer appear as short bottom sheets over the player. Keep the underlying player mounted. Drag the sheet heading down, tap outside or use the close button to return.
+Song options and the sleep timer appear as short bottom sheets over the player. Keep the underlying player mounted. Drag the sheet heading down, swipe right, tap outside or use the close button to return. Sheets with a close button follow a horizontal drag and continue from the release point. A cancelled swipe restores the same sheet. Ignore swipes over inputs, scrollers and reorder handles. Respect Reduce Motion.
 
 Keep Previous and Next available to system controls and AirPods. Support absolute timeline scrubbing while keeping relative time jumps in the app. Check the Lock Screen, Control Centre and expanded Dynamic Island after playback changes.
 
 Tap the artwork to switch between the full controls and a centred cover-only view. Make depth on swipe, play and pause scaling and the zoom animation optional. Respect Reduce Motion and avoid idle animation. Allow the listener to follow artist and album links directly. The timeline becomes more precise as the finger moves down. Replace the queue count with the A–B points or Play Once status while those features are active.
 
-Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Hide unavailable volume and route controls. Keep Queue accessible when output selection is handled by iOS.
+Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Show AirPlay between Sleep and Queue on iPhone and iPad and when the browser supports the picker. Keep its position stable as receivers appear and disappear. If the picker is unavailable, show Control Centre guidance inside the player. Hide unsupported output controls on other platforms.
 
 ## Playlists and Search
 

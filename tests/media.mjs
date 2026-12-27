@@ -188,39 +188,60 @@ test("missing APIs and unsupported actions do not prevent other controls, disabl
   empty.reset();
   assert.equal(empty.status.supported, false);
 });
-test("AirPlay uses the current element and respects Safari availability and route events", () => {
-  let selected = 0,
-    changes = 0;
-  const a = Object.assign(new EventTarget(), {
-    webkitShowPlaybackTargetPicker() {
-      selected++;
-    },
-  });
-  let active = a;
+test("AirPlay opens on the current element before, during and after discovery", () => {
+  const picked = [];
+  let changes = 0;
+  const make = () =>
+    Object.assign(new EventTarget(), {
+      webkitShowPlaybackTargetPicker() {
+        picked.push(this);
+      },
+    });
+  const first = make(),
+    next = make();
+  let active = first;
   const output = audioOutput(
     () => active,
     () => changes++,
   );
-  output.bind(a);
-  const emit = (availability) =>
-    a.dispatchEvent(
+  output.bind(first);
+  output.bind(next);
+  assert.ok(output.status().supported);
+  assert.ok(output.show());
+  for (const availability of ["not-available", "available", "not-available"]) {
+    first.dispatchEvent(
       Object.assign(new Event("webkitplaybacktargetavailabilitychanged"), {
         availability,
       }),
     );
-  emit("not-available");
-  assert.equal(output.show(), false);
-  emit("available");
+    assert.ok(output.show());
+  }
+  assert.equal(changes, 0);
+  active = next;
   assert.ok(output.show());
-  assert.equal(selected, 1);
-  a.webkitCurrentPlaybackTargetIsWireless = true;
-  a.dispatchEvent(new Event("webkitcurrentplaybacktargetiswirelesschanged"));
-  assert.ok(output.status().wireless);
-  assert.equal(changes, 3);
-  active = new EventTarget();
+  assert.deepEqual(picked, [first, first, first, first, next]);
+  const route = "webkitcurrentplaybacktargetiswirelesschanged";
+  first.webkitCurrentPlaybackTargetIsWireless = true;
+  first.dispatchEvent(new Event(route));
+  assert.equal(changes, 0);
+  assert.equal(output.status().wireless, false);
+  for (const wireless of [true, false]) {
+    next.webkitCurrentPlaybackTargetIsWireless = wireless;
+    next.dispatchEvent(new Event(route));
+    assert.equal(output.status().wireless, wireless);
+  }
+  assert.equal(changes, 2);
+});
+test("AirPlay handles missing, blocked and subsequently restored pickers", () => {
+  const element = new EventTarget();
+  const output = audioOutput(() => element, assert.fail);
   assert.equal(output.show(), false);
-  emit("available");
-  assert.equal(changes, 3);
+  element.webkitShowPlaybackTargetPicker = () => {
+    throw new DOMException("Blocked", "NotAllowedError");
+  };
+  assert.equal(output.show(), false);
+  element.webkitShowPlaybackTargetPicker = () => {};
+  assert.equal(output.show(), true);
 });
 
 test("an interrupted session can return inactive with working remote controls while still paused", () => {

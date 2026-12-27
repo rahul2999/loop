@@ -24,7 +24,8 @@ import {
   switchTab,
 } from "../stores/navigation.ts";
 import { enter } from "../gestures/motion.ts";
-import { notice } from "../services/notices.ts";
+import { toast } from "../services/notices.ts";
+import { present } from "../services/dom.ts";
 import type { Track } from "../types/index.ts";
 
 import { panel, undo, DragHandle } from "../components/Panel.tsx";
@@ -185,15 +186,6 @@ function Playlist() {
       </Action>
     </>
   );
-}
-let toastTimer: number;
-function toast(text: string) {
-  const box = player.querySelector<HTMLElement>(".player-toast");
-  if (!box) return notice(text);
-  box.textContent = text;
-  box.classList.add("visible");
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => box.classList.remove("visible"), 2100);
 }
 function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
   function add(name?: string) {
@@ -501,7 +493,7 @@ function PlayerMenu({ track }: { track?: Track }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
-    dialog.showModal();
+    present(dialog);
     enter(dialog, "sheet");
     return () => dialog.close();
   }, []);
@@ -546,7 +538,17 @@ export function Sheets() {
     if (!screen) return;
     const opening = !player.open;
     player.dataset.mode = screen;
-    if (opening) player.showModal();
+    player.setAttribute(
+      "aria-label",
+      {
+        playing: "Now Playing",
+        queue: "Queue",
+        edit: "Edit playlist",
+        options: "Song options",
+        addMusic: "Add music",
+      }[screen],
+    );
+    present(player);
     player.scrollTop = 0;
     enter(
       player,

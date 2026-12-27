@@ -5,6 +5,7 @@ type Area = {
   art?: HTMLElement | null;
   back?: Back;
   dismiss?: boolean;
+  slideOut?: boolean;
   expand?: boolean;
 };
 type Drag = Area & {
@@ -21,13 +22,14 @@ type Actions = {
   player: HTMLDialogElement;
   settings: HTMLElement;
   libraryBack: Back;
+  toolBack: Back;
   playerBack: Back;
   settingsBack: Back;
   expand: () => void;
   skip: (direction: number) => void;
 };
 import { prefs } from "../settings.ts";
-import { drag, settle, dismiss, finishBack } from "./motion.ts";
+import { drag, settle, dismiss, finishBack, slideOut } from "./motion.ts";
 
 // Decide once per touch. A vertical scroll cannot turn into a skip halfway
 // through the gesture, even if the finger later crosses the cover.
@@ -69,6 +71,7 @@ export function gestures({
   player,
   settings,
   libraryBack,
+  toolBack,
   playerBack,
   settingsBack,
   expand,
@@ -80,12 +83,21 @@ export function gestures({
   function context(target: Element): Area | undefined {
     if (
       target.closest(
-        'input,select,textarea,a,[contenteditable],.letter-index,.timeline,.controls,.tools,.shelf,[data-do="heart"],[data-do="toggle"],[data-do="next"],[data-do="prev"]',
+        'input,select,textarea,a,[contenteditable],.letter-index,.calendar,.horizontal,.drag,.file-pick,.timeline,.controls,.tools,.shelf,[data-do="heart"],[data-do="toggle"],[data-do="next"],[data-do="prev"]',
       )
     )
       return;
-    if (document.querySelector("#playlist-prompt[open],dialog.tool[open]"))
+    if (document.querySelector("#playlist-prompt[open], #folder-choice[open]"))
       return;
+    const tool = document.querySelector<HTMLDialogElement>("dialog.tool[open]");
+    if (tool) {
+      if (!tool.contains(target)) return;
+      return {
+        node: tool,
+        back: toolBack,
+        slideOut: tool.dataset.mode === "tool",
+      };
+    }
     if (!settings.hidden && !player.open && !target.closest("footer")) {
       if (!settings.contains(target)) return;
       const root = document.getElementById("return")!.hidden;
@@ -104,6 +116,7 @@ export function gestures({
       return {
         node: panel,
         back: playerBack,
+        slideOut: panel.dataset.mode !== "queue",
         art: playing ? target.closest<HTMLElement>(".hero") : null,
         dismiss: (playing || short) && panel.scrollTop <= 0,
       };
@@ -163,7 +176,12 @@ export function gestures({
     }
     e.preventDefault();
     const distance = Math.max(0, (start.vertical ? y : x) * start.sign);
-    const scale = { skip: 0.36, up: 0.32, back: 0.69, down: 0.92 }[start.kind];
+    const scale = {
+      skip: 0.36,
+      up: 0.32,
+      back: start.slideOut ? 1 : 0.69,
+      down: 0.92,
+    }[start.kind];
     drag(
       start.node,
       start.vertical ? "Y" : "X",
@@ -186,7 +204,12 @@ export function gestures({
     start = null;
     if (s.kind === "down" && s.node instanceof HTMLDialogElement)
       return dismiss(s.node, () => playerBack(true));
-    if (s.kind === "back") return finishBack(s.node, () => s.back!(true));
+    if (s.kind === "back") {
+      const back = () => s.back!(true);
+      if (s.slideOut && s.node instanceof HTMLDialogElement)
+        return slideOut(s.node, back, distance, e.timeStamp - s.time);
+      return finishBack(s.node, back);
+    }
     settle(s.node);
     if (s.kind === "skip") skip(-s.sign);
     else if (s.kind === "up") expand();

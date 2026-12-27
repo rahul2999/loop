@@ -11,7 +11,7 @@ import { read, write } from "../database/index.ts";
 import { folderChanges } from "../library/discovery.ts";
 import { prefs } from "../settings.ts";
 import { closeSettings } from "../stores/navigation.ts";
-import { $ } from "./dom.ts";
+import { $, present } from "./dom.ts";
 const canLink = typeof window.showDirectoryPicker === "function";
 const persist = (t: Track, file: File) =>
   write([
@@ -163,7 +163,7 @@ export function imports({
       if (action === "copy" || action === "session")
         load(files, action === "copy");
     };
-    sheet.showModal();
+    present(sheet);
   };
   async function open(
     dir: FileSystemDirectoryHandle,

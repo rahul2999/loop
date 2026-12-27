@@ -50,3 +50,23 @@ test("unavailable tracks, previous and repeat", () => {
   assert.equal(copy.advance(1, 9), "load");
   assert.equal(copy.track, songs[0]);
 });
+
+test("shuffled queue edits and repeated titles preserve the current entry across a restart and unshuffle", () => {
+  const q = new Queue();
+  q.start([songs[0], songs[0], ...songs], 1);
+  q.toggleShuffle();
+  q.edit("next", 0, songs[3]);
+  q.edit("end", 0, songs[0]);
+  q.move(2, 4);
+  q.edit("remove", 3);
+  const snapshot = q.snapshot(12);
+  const other = new Queue();
+  assert.equal(other.recover(snapshot, find), 12);
+  assert.deepEqual(other.snapshot(12), snapshot);
+  const current = other.items[other.index];
+  const before = other.items.map((e) => e.track.id).sort();
+  other.toggleShuffle();
+  assert.equal(other.items[other.index], current);
+  assert.deepEqual(other.items.map((e) => e.track.id).sort(), before);
+  assert.equal(new Set(other.items).size, other.items.length);
+});

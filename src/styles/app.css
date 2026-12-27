@@ -399,6 +399,9 @@ dialog {
   padding: calc(10px + var(--safe-top)) 20px calc(16px + var(--safe-bottom));
   overscroll-behavior: contain;
 }
+dialog:focus {
+  outline: none;
+}
 dialog::backdrop {
   background: #10101959;
 }
@@ -477,7 +480,7 @@ body:has(> .undo) #notification:not(:has(#dismiss-notice[hidden])) {
 
 .player-toast {
   position: fixed;
-  bottom: var(--dock-space);
+  top: calc(85px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   background: var(--ink);
@@ -495,10 +498,7 @@ body:has(> .undo) #notification:not(:has(#dismiss-notice[hidden])) {
 .player-toast.visible {
   opacity: 1;
 }
-.player-toast {
-  bottom: auto;
-  top: calc(85px + var(--safe-top));
-}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root,
   :root.dark {

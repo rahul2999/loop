@@ -7,6 +7,7 @@ import {
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 import { Icon } from "./Shared.tsx";
+import { present } from "../services/dom.ts";
 import { enter } from "../gestures/motion.ts";
 import { closeSettings, player, push, useUI } from "../stores/navigation.ts";
 
@@ -21,7 +22,7 @@ export function panel(title: string, node: ReactNode) {
 export function closePanel() {
   useTools.setState({ views: [] });
 }
-function previous() {
+export function previousPanel() {
   useTools.setState((s) => ({ views: s.views.slice(0, -1) }));
 }
 export function leaveMenus() {
@@ -63,57 +64,47 @@ function Undo() {
     sheet && player.open ? player : document.body,
   );
 }
-function ToolPanel() {
-  const views = useTools((s) => s.views),
-    view = views.at(-1);
+function ToolPanel({ views }: { views: View[] }) {
+  const view = views[views.length - 1];
   const dialog = useRef<HTMLDialogElement>(null);
-  const origin = useRef<[number, number] | null>(null);
+  const depth = useRef(0);
   useLayoutEffect(() => {
-    const node = dialog.current;
-    if (!node || !view) return;
-    if (!node.open) node.showModal();
+    const node = dialog.current!;
+    return () => node.close();
+  }, []);
+  useLayoutEffect(() => {
+    const node = dialog.current!;
+    present(node);
     node.scrollTop = 0;
-    node.querySelector("h1")?.focus({ preventScroll: true });
-    enter(node, views.length > 1 ? "forward" : "sheet");
-  }, [view]);
-  if (!view) return null;
+    enter(
+      node,
+      !depth.current
+        ? "sheet"
+        : views.length < depth.current
+          ? "back"
+          : "forward",
+    );
+    depth.current = views.length;
+  }, [view, views.length]);
   return (
     <dialog
       className="tool"
+      data-mode={views.length > 1 ? "detail" : "tool"}
       aria-labelledby="tool-title"
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
-        previous();
-      }}
-      onTouchStart={(e) => {
-        const p = e.touches[0];
-        origin.current =
-          e.touches.length === 1 &&
-          !(e.target as Element).closest(
-            "select,input,textarea,button,.calendar,.horizontal",
-          )
-            ? [p.clientX, p.clientY]
-            : null;
-      }}
-      onTouchEnd={(e) => {
-        const o = origin.current,
-          p = e.changedTouches[0];
-        if (o && p.clientX - o[0] > 95 && Math.abs(p.clientY - o[1]) < 42)
-          previous();
-        origin.current = null;
+        previousPanel();
       }}
     >
       <div className="tool-top">
         <button
           aria-label={views.length > 1 ? "Back" : "Close"}
-          onClick={previous}
+          onClick={previousPanel}
         >
           <Icon name={views.length > 1 ? "Back" : "Remove"} />
         </button>
-        <h1 id="tool-title" tabIndex={-1}>
-          {view.title}
-        </h1>
+        <h1 id="tool-title">{view.title}</h1>
       </div>
       <div className="tool-content" key={views.length}>
         {view.node}
@@ -122,9 +113,10 @@ function ToolPanel() {
   );
 }
 export function Panels() {
+  const views = useTools((s) => s.views);
   return createPortal(
     <>
-      <ToolPanel />
+      {views.length > 0 && <ToolPanel views={views} />}
       <Undo />
     </>,
     document.body,

@@ -1,13 +1,6 @@
 import { useRef, useLayoutEffect } from "react";
 import { Action, Icon, Cover, Details } from "../components/Shared.tsx";
-import {
-  engine,
-  q,
-  notice,
-  useLoop,
-  like,
-  queueChanged,
-} from "../stores/playback.ts";
+import { engine, q, useLoop, like, queueChanged } from "../stores/playback.ts";
 import { show, player, playerBack } from "../stores/navigation.ts";
 import { trackMotion, pulse } from "../gestures/motion.ts";
 import { clock, repeatLabel } from "../services/transport.ts";
@@ -18,6 +11,13 @@ import {
 import { visit } from "../components/Panel.tsx";
 import { albumId } from "../library/catalog.ts";
 import { Timeline } from "../components/Timeline.tsx";
+import { toast } from "../services/notices.ts";
+
+// Some iPhone and iPad web apps only expose output selection in Control Centre.
+const appleMobile =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
 function Toggle({ primary = false }) {
   const action = engine.audio.paused ? "Play" : "Pause";
   return (
@@ -113,6 +113,7 @@ export function NowPlaying() {
   const t = q.track;
   const last = useRef({ track: t, index: q.index });
   const output = engine.output.status();
+  const showRoute = output.supported || output.wireless || appleMobile;
   useLayoutEffect(() => {
     if (last.current.track !== t)
       trackMotion(
@@ -183,7 +184,7 @@ export function NowPlaying() {
       </div>
       <Timeline key={t.id} />
       <Controls />
-      <div className={"tools" + (output.visible ? " with-route" : "")}>
+      <div className="tools">
         <Action
           id="timer"
           icon="Timer"
@@ -193,21 +194,25 @@ export function NowPlaying() {
         >
           {sleepLabel(engine.deadline)}
         </Action>
-        {output.visible && (
+        {showRoute && (
           <Action
             id="route"
             label={
               output.wireless
                 ? "AirPlay active. Choose output"
-                : "Choose AirPlay output"
+                : output.supported
+                  ? "Choose AirPlay output"
+                  : "AirPlay in Control Centre"
             }
             icon="AirPlay"
             className="route"
             aria-pressed={output.wireless}
             onClick={() => {
               if (!engine.output.show()) {
-                player.close();
-                notice("Choose an audio output in Control Centre.");
+                toast(
+                  "Open Control Centre and tap AirPlay in Now Playing to choose a speaker.",
+                  5000,
+                );
               }
             }}
           />

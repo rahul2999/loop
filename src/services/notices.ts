@@ -31,3 +31,18 @@ export function notice(
 export function finishProgress() {
   if (inProgress) dismiss();
 }
+
+let toastTimer: number;
+export function toast(text: string, duration = 2100) {
+  const box = document.querySelector<HTMLElement>(
+    "#player[open] .player-toast",
+  );
+  if (!box) return notice(text);
+  box.textContent = text;
+  box.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(
+    () => box.classList.remove("visible"),
+    duration,
+  );
+}

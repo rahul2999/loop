@@ -82,7 +82,7 @@ Loop requests **Previous** and **Next** alongside Play, Pause, Stop and timeline
 
 Loop publishes the title, artist, album, available artwork, playback speed, elapsed time and duration. iOS decides whether and how to display Now Playing on the Lock Screen, in Control Centre and in the Dynamic Island. Loop is a web app. It does not create a custom native Live Activity or access AirPods sensors.
 
-On supporting browsers Loop requests the playback [audio session](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) when starting playback. After an interruption it follows the system's play or pause state. Loop does not force a paused song to restart. A Safari AirPlay button appears in Now Playing when the browser exposes an available route. Some receivers cannot play local files. For Bluetooth, use Control Centre.
+On supporting browsers Loop requests the playback [audio session](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) when starting playback. After an interruption it follows the system's play or pause state. Loop does not force a paused song to restart. On iPhone and iPad, **AirPlay** stays between **Sleep** and **Queue** while nearby receivers change. Tapping it asks the active player to open the system picker. If no picker is exposed or it throws an error, Loop keeps the player open and shows a hint. Open Control Centre and tap AirPlay in Now Playing to choose the output manually. A visible button does not guarantee a compatible receiver. For Bluetooth, use Control Centre.
 
 **Settings → Controls → View local log** can record the last 80 playback and system events in memory. Turn on **Record local events** before testing an interruption, then check the times when you return. The event list contains no file paths or track names. Turning recording off or reloading clears the entries.
 
@@ -99,6 +99,7 @@ Background execution is managed by iOS. Loop preloads the next song and uses a s
 
 ## Gestures and motion
 
+- Swipe right on a tool or menu with a close button to dismiss it. Nested tools go back one level. Cancel the swipe by moving back to the starting point before releasing.
 - Swipe right on a Settings page to return to the list. Swipe right again to close Settings. With a keyboard, press **Escape** to go back one level.
 - Swipe right in an album, artist, genre or playlist to return to its parent list. From Queue, Sleep Timer or song options opened in Now Playing, swipe right to return to the player.
 - Swipe up on the mini-player’s cover or title to expand. With Now Playing scrolled to the top, drag down on the header or cover to collapse. A short drag springs back.

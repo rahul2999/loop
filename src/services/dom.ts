@@ -11,3 +11,16 @@ export function $(selector: string) {
 }
 export const button = (id: string) =>
   document.getElementById(id) as HTMLButtonElement;
+
+// Let the named dialog receive initial focus. Focusing the first action can
+// make a Close or Delete button look selected before the user has touched it.
+export function present(
+  dialog: HTMLDialogElement,
+  field?: HTMLInputElement | null,
+) {
+  const target = field ?? dialog;
+  target.autofocus = true;
+  if (!dialog.open) dialog.showModal();
+  // Reused dialogs (for example Now Playing ↔ Queue) do not rerun autofocus.
+  if (document.activeElement !== target) target.focus({ preventScroll: true });
+}

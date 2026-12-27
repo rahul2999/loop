@@ -66,3 +66,46 @@ test("archives support empty libraries and reject truncation and invalid queue s
   assert.equal(playbackSnapshot({ ...state.queue, index: 88 }), null);
   assert.equal(playbackSnapshot({ ...state.queue, order: [-1] }).order, null);
 });
+
+test("backup restore rejects invalid incremental requirements before importing or applying settings", async () => {
+  const raw = await (await backup([songs[0]])).text();
+  for (const patch of [
+    { requires: [] },
+    { delta: "full", requires: [["id", -1, 12]] },
+    { delta: "full", requires: [["id", 43, "yesterday"]] },
+    { checksum: "invalid" },
+  ]) {
+    const lines = raw.split("\n");
+    lines[1] = JSON.stringify({ ...JSON.parse(lines[1]), ...patch });
+    let changed = false;
+    const apply = () => {
+      changed = true;
+    };
+    await assert.rejects(
+      unpack(new Blob([lines.join("\n")]), apply, apply),
+      /Invalid Loop backup/,
+    );
+    assert.equal(changed, false);
+  }
+});
+test("restoring a temporary queue preserves one return point and sanitises invalid playback values", () => {
+  const base = {
+    ids: ["b", "c"],
+    index: 0,
+    position: 28,
+    repeat: 1,
+    order: [1, 0],
+  };
+  const current = {
+    ...base,
+    position: -5,
+    repeat: 9,
+    order: [1, 1],
+    once: { ...base, once: base },
+  };
+  const restored = playbackSnapshot(current);
+  assert.equal(restored.repeat, 0);
+  assert.equal(restored.position, 0);
+  assert.equal(restored.order, null);
+  assert.deepEqual(restored.once, base);
+});

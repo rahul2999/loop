@@ -17,7 +17,6 @@ dialog.tool {
 }
 .tool-top h1 {
   font-size: 1.4rem;
-  outline: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -164,7 +163,7 @@ dialog.tool {
   width: 100%;
   opacity: 0;
 }
-.file-pick:focus-within {
+.file-pick:has(input:focus-visible) {
   outline: 2px solid var(--accent);
 }
 .edit-field {

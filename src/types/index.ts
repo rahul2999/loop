@@ -115,7 +115,6 @@ declare global {
       suggestedName: string;
     }) => Promise<FileSystemFileHandle>;
     webkitAudioContext?: typeof AudioContext;
-    WebKitPlaybackTargetAvailabilityEvent?: unknown;
   }
   interface HTMLAudioElement {
     webkitShowPlaybackTargetPicker?: () => void;

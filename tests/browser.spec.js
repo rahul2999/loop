@@ -1,3 +1,4 @@
+import { prepareAudio, seedTools } from "./fixtures.js";
 import { test, expect } from "@playwright/test";
 import { checkGestures } from "./gesture-check.js";
 
@@ -70,24 +71,6 @@ test("mobile settings, local import, playback, gestures and offline readiness", 
     .toBe("alpha");
   await expect(page.locator("audio")).toHaveJSProperty("paused", false);
 });
-
-function prepareAudio() {
-  const b = new DataView(new ArrayBuffer(80044));
-  b.setUint32(0, 0x52494646);
-  b.setUint32(4, 80036, true);
-  b.setUint32(8, 0x57415645);
-  b.setUint32(12, 0x666d7420);
-  b.setUint32(16, 16, true);
-  b.setUint16(20, 1, true);
-  b.setUint16(22, 1, true);
-  b.setUint32(24, 8000, true);
-  b.setUint32(28, 16000, true);
-  b.setUint16(32, 2, true);
-  b.setUint16(34, 16, true);
-  b.setUint32(36, 0x64617461);
-  b.setUint32(40, 80000, true);
-  window.silentWav = b;
-}
 
 async function exercise() {
   const $ = (s) => document.querySelector(s);
@@ -383,6 +366,7 @@ test("playlist dialogs validate names and return to the correct screen", async (
   await click("group1");
   await expect(page.locator("main h1")).toHaveText("Late nights");
   await click("edit");
+  await expect(page.locator("#player")).toBeFocused();
   const rename = page.locator("[data-do=rename]");
   await expect(rename).toHaveCSS("padding-left", "16px");
   await expect(page.locator("[data-do=deletePlaylist]")).toHaveCSS(
@@ -395,6 +379,7 @@ test("playlist dialogs validate names and return to the correct screen", async (
   await input.press("Enter");
   await expect(page.locator("#player h1")).toHaveText("Sunday");
   await click("deletePlaylist");
+  await expect(prompt).toBeFocused();
   await prompt.getByText("Cancel").click();
   await expect(page.locator("#player h1")).toHaveText("Sunday");
   await click("deletePlaylist");
@@ -826,31 +811,6 @@ test("remote Play resumes the same source and position without reopening Loop", 
   await expect(page.locator("#last-action small")).toHaveText(/\d/);
 });
 
-async function seedTools(page) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.locator("#menu")).toBeEnabled();
-  await page.evaluate(prepareAudio);
-  await page.evaluate(() => {
-    const dt = new DataTransfer();
-    for (const name of ["A.wav", "B.wav", "C.wav"])
-      dt.items.add(new File([window.silentWav], name, { type: "audio/wav" }));
-    const input = document.querySelector("#files");
-    input.files = dt.files;
-    input.dispatchEvent(new Event("change"));
-  });
-  await expect(page.locator("[data-do=Songs] small")).toHaveText("3");
-  return {
-    click: (name) =>
-      page
-        .locator('[data-do="' + name + '"]')
-        .first()
-        .click(),
-    tool: page.locator("dialog.tool"),
-    choose: (name) =>
-      page.locator("dialog.tool").getByRole("button", { name }).first().click(),
-  };
-}
 test("Loop tools edit tags and timed lyrics, pin a collection and check duplicates offline", async ({
   page,
   context,

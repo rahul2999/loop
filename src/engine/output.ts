@@ -1,38 +1,26 @@
-// Safari exposes AirPlay availability for each element separately. Bluetooth
-// pairing and the choice of individual AirPods stay in iOS Control Centre.
+// Safari can open its picker before it reports any receivers. Discovery
+// must not decide whether the control exists or move the other controls.
 export function audioOutput(
   element: () => HTMLAudioElement,
   onChange: () => void,
 ) {
-  const available = new WeakMap();
   function bind(el: HTMLAudioElement) {
-    if (typeof el.webkitShowPlaybackTargetPicker !== "function") return;
-    el.addEventListener("webkitplaybacktargetavailabilitychanged", (event) => {
-      available.set(
-        el,
-        (event as Event & { availability: string }).availability ===
-          "available",
-      );
-      if (element() === el) onChange();
-    });
     el.addEventListener("webkitcurrentplaybacktargetiswirelesschanged", () => {
       if (element() === el) onChange();
     });
   }
   function status() {
     const el = element();
-    const supported = typeof el.webkitShowPlaybackTargetPicker === "function";
-    const wireless = !!el.webkitCurrentPlaybackTargetIsWireless;
-    const visible =
-      supported &&
-      (wireless ||
-        (available.get(el) ?? !window.WebKitPlaybackTargetAvailabilityEvent));
-    return { supported, visible, wireless };
+    return {
+      supported: typeof el.webkitShowPlaybackTargetPicker === "function",
+      wireless: !!el.webkitCurrentPlaybackTargetIsWireless,
+    };
   }
   function show() {
-    if (!status().visible) return false;
+    const el = element();
+    if (typeof el.webkitShowPlaybackTargetPicker !== "function") return false;
     try {
-      element().webkitShowPlaybackTargetPicker!();
+      el.webkitShowPlaybackTargetPicker();
       return true;
     } catch {
       return false;

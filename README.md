@@ -28,7 +28,9 @@ Press and hold a song. The icon beside its title shows whether Loop has an offli
 
 Swipe up on the mini-player’s cover or title to open **Now Playing**. Drag down from the top or cover to collapse it while music keeps playing. Swipe right to go back one screen in Library, Playlists or Settings. On the cover, sideways swipes control the track instead.
 
-Tap **•••** or **Sleep** in Now Playing to open a menu over the cover. Drag the menu header down or tap outside it to return to the player.
+Tap **•••** or **Sleep** in Now Playing to open a menu over the cover. Swipe right, drag the menu header down or tap outside it to return to the player. A short swipe springs back.
+
+On iPhone, tap **AirPlay** between **Sleep** and **Queue** to choose an output. If the web app cannot open the system picker, Loop shows how to choose an output in Control Centre and keeps Now Playing open.
 
 In **Settings → Appearance → Now Playing**, choose the cover size and switch **Adaptive colours** and **Interactive artwork** on or off separately. To silence successful import messages, turn off **Settings → Library → Import summaries**. See [Settings](docs/settings.md) for all controls.
 

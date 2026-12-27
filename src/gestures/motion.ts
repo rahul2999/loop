@@ -5,8 +5,11 @@ export const reduced = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function cancel(node: Element) {
-  transitions.get(node)?.cancel();
+  const active = transitions.get(node);
+  if (!active) return;
+  active.cancel();
   transitions.delete(node);
+  node.removeAttribute?.("data-exiting");
 }
 function play(
   node: Element | null,
@@ -21,12 +24,19 @@ function play(
     finish?.();
     return;
   }
-  const animation = node.animate(frames, { duration, easing });
+  const animation = node.animate(frames, {
+    duration,
+    easing,
+    fill: finish ? "forwards" : "none",
+  });
   transitions.set(node, animation);
   animation.onfinish = () => {
     if (transitions.get(node) !== animation) return;
     transitions.delete(node);
-    finish?.();
+    if (finish) {
+      finish();
+      animation.cancel();
+    }
   };
 }
 
@@ -120,7 +130,10 @@ export function drag(node: HTMLElement, axis: string, offset: number) {
         Math.max(-8, Math.min(8, offset / 9)) +
         "deg)"
       : "";
-  node.style.transform = "translate" + axis + "(" + offset + "px)" + tilt;
+  node.style.transform =
+    (axis === "X"
+      ? `translate3d(${offset}px,0,0)`
+      : `translate3d(0,${offset}px,0)`) + tilt;
   if (axis === "Y" && offset > 0) node.style.borderRadius = "24px";
 }
 function release(node: HTMLElement) {
@@ -128,17 +141,10 @@ function release(node: HTMLElement) {
   const borderRadius = node.style.borderRadius;
   node.style.removeProperty("transform");
   node.style.removeProperty("border-radius");
-  return { transform, borderRadius: borderRadius || "0px" };
+  return borderRadius ? { transform, borderRadius } : { transform };
 }
 export function settle(node: HTMLElement) {
-  play(
-    node,
-    [
-      release(node),
-      { transform: "none", borderRadius: getComputedStyle(node).borderRadius },
-    ],
-    180,
-  );
+  play(node, [release(node), { transform: "none" }], 180);
 }
 export function finishBack(node: HTMLElement, back: () => void) {
   const start = release(node);
@@ -154,10 +160,38 @@ export function finishBack(node: HTMLElement, back: () => void) {
             : start.transform + " translateX(54px)",
       },
     ],
-    110,
+    160,
     back,
   );
 }
+// Modal sheets already have their destination behind them. Continue the
+// drag off the right edge, keeping the underlying player or library still.
+export function slideOut(
+  dialog: HTMLDialogElement,
+  close: () => void,
+  distance: number,
+  elapsed: number,
+) {
+  const mode = dialog.dataset.mode;
+  const end = (window.innerWidth + dialog.offsetWidth) / 2 + 20;
+  const speed = distance / Math.max(elapsed, 1);
+  const duration = Math.min(
+    280,
+    Math.max(135, (end - distance) / Math.max(1.05, speed)),
+  );
+  play(
+    dialog,
+    [release(dialog), { transform: `translate3d(${end}px,0,0)` }],
+    duration,
+    () => {
+      if (dialog.open && dialog.dataset.mode === mode) close();
+      delete dialog.dataset.exiting;
+    },
+    "cubic-bezier(.18,.63,.32,1)",
+  );
+  if (transitions.has(dialog)) dialog.dataset.exiting = "";
+}
+
 export function dismiss(
   dialog: HTMLDialogElement,
   close = () => dialog.close(),
