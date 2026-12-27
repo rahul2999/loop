@@ -35,8 +35,10 @@ export async function checkGestures(wait) {
   if (swipe('[data-key="theme"]', 185, 1)) throw Error("Select intercepted");
   swipe("#settings-title", 162, 3);
   await wait(() => !$("#sections").hidden, "Settings back");
+  if (document.activeElement !== $("#settings-title"))
+    throw Error("Settings swipe focused a row");
   swipe("#settings-title", 165, 0);
-  await wait(() => !$("#settings").open, "Dismiss Settings");
+  await wait(() => $("#settings").hidden, "Dismiss Settings");
   await click("[data-do=Albums]");
   await click(".album");
   swipe("main h1", 170, 2);

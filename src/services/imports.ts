@@ -9,7 +9,7 @@ import {
 import { accept, isAudio } from "../library/formats.ts";
 import { read, write } from "../database/index.ts";
 import { prefs } from "../settings.ts";
-
+import { closeSettings } from "../stores/navigation.ts";
 import { $ } from "./dom.ts";
 const canLink = typeof window.showDirectoryPicker === "function";
 const persist = (t: Track, file: File) =>
@@ -169,7 +169,7 @@ export function imports({
     }
   };
   $("#rescan").onclick = () => {
-    $("#settings").close();
+    closeSettings();
     return handle && open(handle, true);
   };
   $("#forget").onclick = async () => {
@@ -192,7 +192,7 @@ export function imports({
       )
     )
       return;
-    $("#settings").close();
+    closeSettings();
     return load(
       [...catalog.sources].map(([id, file]) => ({ id, file })),
       true,

@@ -17,7 +17,7 @@ footer {
   --dock-text: #45454e;
   --selection: #1462b41c;
 }
-body:has(#settings[open]) footer {
+#settings:not([hidden]) ~ footer {
   --dock-ground: var(--surface);
 }
 /* Soften text in the gaps without dimming the whole scroll view. */

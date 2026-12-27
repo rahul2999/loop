@@ -19,7 +19,7 @@ type Drag = Area & {
 };
 type Actions = {
   player: HTMLDialogElement;
-  settings: HTMLDialogElement;
+  settings: HTMLElement;
   libraryBack: Back;
   playerBack: Back;
   settingsBack: Back;
@@ -85,7 +85,7 @@ export function gestures({
     )
       return;
     if (document.querySelector("#playlist-prompt[open]")) return;
-    if (settings.open && !player.open && !target.closest("footer")) {
+    if (!settings.hidden && !player.open && !target.closest("footer")) {
       if (!settings.contains(target)) return;
       const root = document.getElementById("return")!.hidden;
       return {

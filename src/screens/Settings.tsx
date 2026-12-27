@@ -1,10 +1,15 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type Glyph } from "../components/Shared.tsx";
 import { prefs, options, change, defaults, type Key } from "../settings.ts";
 import { canMix } from "../engine/mixer.ts";
 import { enter } from "../gestures/motion.ts";
-import { useUI, settings, settingsBack } from "../stores/navigation.ts";
+import {
+  useUI,
+  settings,
+  settingsBack,
+  closeSettings,
+} from "../stores/navigation.ts";
 import {
   library,
   engine,
@@ -175,7 +180,7 @@ function System() {
     </>
   );
 }
-export function appearance() {
+function appearance() {
   const root = document.documentElement;
   const dark =
     prefs.theme === "Dark" ||
@@ -189,9 +194,11 @@ export function appearance() {
 }
 
 const body = $("#settings-body");
+const title = $("#settings-title");
+const behindSettings = [$("header"), $("#stage"), $("#cancel-import")];
 $("#return").onclick = settingsBack;
 for (const id of ["add", "browse", "export", "restore"])
-  $("#" + id).addEventListener("click", () => settings.close());
+  $("#" + id).addEventListener("click", closeSettings);
 $("#reset").onclick = () => {
   if (
     confirm("Reset settings? Your library, playlists and history will stay.")
@@ -214,43 +221,67 @@ $("#remove").onclick = () => {
       "Remove all imported copies from Loop? Originals, folder tracks, favourites and playlist references will stay.",
     )
   ) {
-    settings.close();
+    closeSettings();
     files.remove();
   }
 };
 $("#refresh").onclick = () => {
-  settings.close();
+  closeSettings();
   files.refresh();
 };
 matchMedia("(prefers-color-scheme: dark)").addEventListener(
   "change",
   appearance,
 );
+const sectionList = createPortal(
+  sections.map(([name, icon], index) => (
+    <button
+      key={name}
+      data-section={index}
+      onClick={() => useUI.setState({ settings: index })}
+    >
+      <i className="setting-icon">
+        <Icon name={icon} />
+      </i>
+      <span>{name}</span>
+      <Icon name="Right" />
+    </button>
+  )),
+  $("#sections"),
+);
+
 export function Settings() {
   const page = useUI((s) => s.settings);
-  const previous = useRef<number | null>(null);
-  const i = page ?? -1;
-  const revision = useLoop((s) => s.library);
-  useLayoutEffect(appearance, [revision]);
+  const section = page === null ? undefined : sections[page];
+  useLoop((s) => s.library);
+  useLayoutEffect(appearance, [prefs.theme, prefs.compact, prefs.artwork]);
   useLayoutEffect(() => {
-    const from = previous.current;
-    previous.current = page;
-    $("#return").hidden = i < 0;
-    $("#sections").hidden = i >= 0;
-    $("#pages").hidden = i < 0;
-    $("#settings-title").textContent = sections[i]?.[0] || "Settings";
-    $("#storage").hidden = i !== 5;
-    $("#about").hidden = i !== 6;
-    $("#history").hidden = i !== 4;
+    const wasOpen = !settings.hidden;
+    const open = page !== null;
+    if (open !== wasOpen) {
+      // Keep the mini-player and tabs available while the underlying view is idle.
+      settings.hidden = !open;
+      for (const node of behindSettings) node.inert = open;
+    }
+    if (!open) return;
+    const list = page === -1;
+    $("#return").hidden = list;
+    $("#sections").hidden = !list;
+    $("#pages").hidden = list;
+    title.textContent = section?.[0] ?? "Settings";
+    $("#storage").hidden = page !== 5;
+    $("#about").hidden = page !== 6;
+    $("#history").hidden = page !== 4;
     $("#feedback").textContent = "";
-    if (page === null) return;
-    if (i === 5) files.stats();
-    if (i >= 0) $("#return").focus();
-    else if (settings.open) $("#sections").querySelector("button")?.focus();
+    if (page === 5) files.stats();
     body.scrollTop = 0;
-    enter(body, from === null ? "tab" : i < 0 ? "back" : "forward");
-  }, [page, i]);
-  const section = sections[i];
+    title.focus({ preventScroll: true });
+    enter(body, !wasOpen ? "tab" : list ? "back" : "forward");
+  }, [page, section]);
+
+  if (page === null) return null;
+  if (!section) return sectionList;
+  const [, , rows, description] = section;
   return (
     <>
       {createPortal(
@@ -261,36 +292,19 @@ export function Settings() {
         $("#return"),
       )}
       {createPortal(
-        sections.map(([title, k], j) => (
-          <button
-            key={title}
-            data-section={j}
-            onClick={() => useUI.setState({ settings: j })}
-          >
-            <i className="setting-icon">
-              <Icon name={k} />
-            </i>
-            <span>{title}</span>
-            <Icon name="Right" />
-          </button>
-        )),
-        $("#sections"),
+        <>
+          {!!rows.length && (
+            <div className="group">
+              {rows.map((row) => (
+                <Row key={row[0]} item={row} />
+              ))}
+            </div>
+          )}
+          {description && <p>{description}</p>}
+          {page === 3 && <System />}
+        </>,
+        $("#pages"),
       )}
-      {section &&
-        createPortal(
-          <>
-            {!!section[2].length && (
-              <div className="group">
-                {section[2].map((row) => (
-                  <Row key={row[0]} item={row} />
-                ))}
-              </div>
-            )}
-            {section[3] && <p>{section[3]}</p>}
-            {i === 3 && <System />}
-          </>,
-          $("#pages"),
-        )}
     </>
   );
 }

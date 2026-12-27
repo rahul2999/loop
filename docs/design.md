@@ -12,7 +12,7 @@ Loop is an offline-first iPhone web app with a light, monochrome interface. This
 | Recently Played shelf | Seek bar and times | Cover, name, count and disclosure arrow |
 | Mini-player above tabs | Five transport controls, then queue and available output controls | Mini-player above tabs |
 
-Keep four tabs in order, Library, Playlists, Search and Settings. The mini-player and tabs remain available while browsing Settings. Done returns to the previous view at its saved scroll position. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
+Keep four tabs in order, Library, Playlists, Search and Settings. The mini-player and tabs remain available while browsing Settings. Opening Settings or returning to its list focuses the heading. Show a focus ring when a keyboard user tabs to a control. Selecting the previous tab restores its view and scroll position. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
 
 ## Visual system
 

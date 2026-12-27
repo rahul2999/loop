@@ -29,13 +29,10 @@
     <button value="cancel">Cancel</button>
   </form>
 </dialog>
-<dialog id="settings" aria-labelledby="settings-title">
-  <form class="top" method="dialog">
-    <button type="button" id="return" hidden></button>
-    <button type="submit" class="done" id="done">Done</button>
-  </form>
+<section id="settings" aria-labelledby="settings-title" hidden>
+  <button type="button" id="return" hidden></button>
   <div id="settings-body">
-  <h1 id="settings-title">Settings</h1>
+  <h1 id="settings-title" tabindex="-1">Settings</h1>
   <div class="group" id="sections"></div>
   <div id="pages" hidden></div>
   <button id="history" class="danger" hidden>Clear listening history</button>
@@ -86,7 +83,7 @@
   </section>
   <p id="feedback" role="status"></p>
   </div>
-</dialog>
+</section>
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">
 <div id="toast" role="status" ></div>

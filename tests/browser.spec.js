@@ -1,6 +1,37 @@
 import { test, expect } from "@playwright/test";
 import { checkGestures } from "./gesture-check.js";
 
+test("Settings opens on its title and only highlights rows during keyboard navigation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const menu = page.locator("#menu");
+  const title = page.locator("#settings-title");
+  const appearance = page.getByRole("button", { name: "Appearance" });
+  await menu.tap();
+  await expect(title).toBeFocused();
+  await expect(page.locator("#settings button:focus")).toHaveCount(0);
+  await expect(page.locator("#settings").getByText("Done")).toHaveCount(0);
+  await appearance.tap();
+  await expect(title).toHaveText("Appearance");
+  await page.locator("#return").tap();
+  await expect(title).toHaveText("Settings");
+  await expect(title).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(title).toBeFocused();
+  await expect(title).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(appearance).toBeFocused();
+  await expect(appearance).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(title).toHaveText("Appearance");
+  await page.keyboard.press("Escape");
+  await expect(title).toHaveText("Settings");
+  await expect(title).toBeFocused();
+});
+
 test("mobile settings, local import, playback, gestures and offline readiness", async ({
   page,
   context,
@@ -85,20 +116,17 @@ async function exercise() {
   await click("#return");
   await click('[data-section="5"]');
   if (!$("#full").getClientRects().length) throw Error("Backup control hidden");
-  const settings = $("#settings");
   $("#settings-body").scrollTop = 500;
-  const rect = $("#done").getBoundingClientRect();
+  const rect = $("#return").getBoundingClientRect();
   if (
     rect.top < 0 ||
     rect.height < 44 ||
-    document.elementFromPoint(rect.x + 20, rect.y + 20) !== $("#done")
+    !document.elementFromPoint(rect.x + 20, rect.y + 20)?.closest("#return")
   )
-    throw Error("Done hit area");
-  await click("#done");
-  if (settings.open) throw Error("Section Done");
-  await click("#menu");
-  await click("#done");
-  if (settings.open) throw Error("Settings Done");
+    throw Error("Settings back button hit area");
+  await click("#return");
+  await click('nav [data-do="Library"]');
+  if (!$("#settings").hidden) throw Error("Return to Library");
   const b = window.silentWav;
   const input = new DataTransfer();
   input.items.add(new File([b], "silence.wav", { type: "audio/wav" }));
@@ -185,7 +213,7 @@ async function exercise() {
     "Re-enable media controls",
   );
   checkTrackCommands();
-  await click("#done");
+  await click('nav [data-do="Library"]');
   await click("[data-do=open]");
   await wait(
     () => $(".timeline input") && !$(".timeline input").disabled,
@@ -471,7 +499,7 @@ test("phone safe areas, short menus and the pinned Library title", async ({
   await expect(page.locator("header")).toHaveClass(/compact-title/);
   await expect(page.locator("#small-title")).toHaveText("Songs");
   await click("Settings");
-  await page.locator("#done").click();
+  await click("Library");
   await expect(page.locator("nav [aria-current=true]")).toHaveText("Library");
   expect(await page.evaluate(() => scrollY)).toBe(320);
   await click("back");

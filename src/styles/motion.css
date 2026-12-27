@@ -84,7 +84,7 @@ header:has(.back) ~ #stage main {
   .player-toast.visible {
     translate: none;
   }
-  #settings .top button:active,
+  #return:active,
   #mini button:active,
   nav button:active {
     transform: scale(0.94);

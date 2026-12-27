@@ -95,6 +95,27 @@
   font-size: 1rem;
   font-weight: 500;
 }
+#player .sheet-top {
+  position: sticky;
+  top: calc(-10px - var(--safe-top));
+  background: var(--paper);
+  margin-top: calc(-10px - var(--safe-top));
+  padding: calc(10px + var(--safe-top)) 0 6px;
+  z-index: 2;
+}
+#player .sheet-top .done {
+  margin-left: auto;
+  border-radius: 24px;
+  min-width: 74px;
+  min-height: 44px;
+  padding: 0 17px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  font-weight: 600;
+  flex: none;
+}
 #player .sheet-top [data-do="rename"] {
   padding: 0 16px;
   border-radius: 24px;

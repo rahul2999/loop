@@ -403,7 +403,7 @@ dialog {
 dialog::backdrop {
   background: #10101959;
 }
-body:has(dialog[open]) {
+body:has(dialog[open], #settings:not([hidden])) {
   overflow: hidden;
 }
 .danger,

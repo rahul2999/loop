@@ -1,6 +1,6 @@
 # Settings and backups
 
-Tap **Settings** at the right end of the bottom bar. You can keep using the mini-player while you browse. Tap **Settings** again to return to its main list, or **Done** to return to your previous view. Changes are saved on this device.
+Tap **Settings** at the right end of the bottom bar. You can keep using the mini-player while you browse. Changes are saved on this device as you make them. Tap **Settings** again to return to the list. Tap your previous tab to pick up where you left off, even partway down a long list.
 
 | Section | Controls |
 | --- | --- |
@@ -78,7 +78,7 @@ Background execution is managed by iOS. Loop preloads the next song and uses a s
 
 ## Gestures and motion
 
-- Swipe right on a Settings page to return to the list. Swipe right again to close Settings. **Done** closes Settings from any page.
+- Swipe right on a Settings page to return to the list. Swipe right again to close Settings. With a keyboard, press **Escape** to go back one level.
 - Swipe right in an album, artist, genre or playlist to return to its parent list. From Queue, Sleep Timer or song options opened in Now Playing, swipe right to return to the player.
 - Swipe up on the mini-player’s cover or title to expand. With Now Playing scrolled to the top, drag down on the header or cover to collapse. A short drag springs back.
 - Swipe left on the large cover to skip forward or right for Previous. Turning off artwork swipes leaves vertical gestures available.
@@ -86,4 +86,4 @@ Background execution is managed by iOS. Loop preloads the next song and uses a s
 
 ### iPhone verification
 
-Test in Safari and from the Home Screen. Check that vertical lists scroll, scrubbing stays on the same song and a cancelled drag leaves the player open. Try a track change and collapse while listening, then repeat with Reduce Motion enabled. Automated browser tests simulate touches and do not verify iOS system gestures.
+Test in Safari and from the Home Screen. Open Settings, tap Appearance and go back. No row should look selected. Check that vertical lists scroll, scrubbing stays on the same song and a cancelled drag leaves the player open. Try a track change and collapse while listening, then repeat with Reduce Motion enabled. Automated browser tests simulate touches and do not verify iOS system gestures.

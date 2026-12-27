@@ -21,7 +21,7 @@ type UI = {
   selected?: Track;
   fromPlayer: boolean;
   ready: boolean;
-  // null keeps the current library route mounted. -1 is the Settings list.
+  // The underlying route stays mounted. null closes Settings, -1 opens its list.
   settings: number | null;
 };
 const home = (tab: Tab): Route => ({
@@ -45,20 +45,18 @@ const stack: Route[] = [];
 export const player = $("#player"),
   settings = $("#settings");
 export function switchTab(tab: Tab) {
-  const previous = getState().route.tab;
-  const fromSettings = settings.open;
-  if (fromSettings) {
-    closeSettings();
-    if (previous === tab) {
-      enter($("main"), "tabBack");
-      return;
-    }
+  const { route: current, settings: page } = getState();
+  const fromSettings = page !== null;
+  if (fromSettings && current.tab === tab) {
+    setState({ settings: null });
+    enter($("main"), "tabBack");
+    return;
   }
   stack.length = 0;
   const route = home(tab);
-  if (fromSettings || tabs.indexOf(tab) < tabs.indexOf(previous))
+  if (fromSettings || tabs.indexOf(tab) < tabs.indexOf(current.tab))
     route.motion = "tabBack";
-  setState({ route });
+  setState({ route, settings: null });
 }
 export function push(section: string, group = "") {
   const { route } = getState();
@@ -99,41 +97,25 @@ player.oncancel = (e) => {
 player.onclose = () => {
   if (!player.open) setState({ sheet: null, selected: undefined });
 };
-// Settings is a tab over the current route. Keep the dock interactive and
-// let the player own the modal layer, including its native focus handling.
-const behindSettings = [$("header"), $("#stage"), $("#cancel-import")];
 export function openSettings() {
-  if (!settings.open) {
-    settings.show();
-    for (const node of behindSettings) node.inert = true;
-  } else if (getState().settings === -1) {
-    $("#settings-body").scrollTop = 0;
-  }
-  setState({ settings: -1 });
+  if (getState().settings === -1) $("#settings-body").scrollTop = 0;
+  else setState({ settings: -1 });
 }
-function closeSettings() {
-  if (settings.open) settings.close();
-  if (getState().settings === null) return;
-  for (const node of behindSettings) node.inert = false;
-  setState({ settings: null });
+export function closeSettings() {
+  const { settings: page, route } = getState();
+  if (page === null) return;
+  switchTab(route.tab);
+  $("#menu").focus({ preventScroll: true });
 }
 export function settingsBack() {
-  if (getState().settings === -1) closeSettings();
-  else if (settings.open) setState({ settings: -1 });
+  const page = getState().settings;
+  if (page === -1) closeSettings();
+  else if (page !== null) openSettings();
 }
-settings.onclose = () => {
-  if (settings.open) return;
-  if (getState().settings !== null) {
-    closeSettings();
-    enter($("main"), "tabBack");
-  }
-  if (document.activeElement === document.body)
-    $("#menu").focus({ preventScroll: true });
-};
 document.addEventListener("keydown", (event) => {
   if (
     event.key !== "Escape" ||
-    !settings.open ||
+    settings.hidden ||
     document.querySelector("dialog:modal")
   )
     return;

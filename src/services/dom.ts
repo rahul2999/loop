@@ -1,6 +1,6 @@
 // Controls owned by the native file pickers and modal shell in index.html.
 type Field = "#files" | "#folder" | "#json";
-type Modal = "#folder-choice" | "#player" | "#settings";
+type Modal = "#folder-choice" | "#player";
 export function $(selector: Field): HTMLInputElement;
 export function $(selector: Modal): HTMLDialogElement;
 export function $(selector: string): HTMLElement;
