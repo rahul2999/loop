@@ -189,6 +189,26 @@ async function exercise() {
       () => !$("audio").paused && $("audio").currentTime > 0,
       "Audio playback",
     );
+    if (!navigator.mediaSession)
+      throw Error("Chrome Media Session API unavailable");
+    await wait(
+      () =>
+        navigator.mediaSession.metadata?.title === "silence" &&
+        navigator.mediaSession.playbackState === "playing",
+      "Now Playing metadata",
+    );
+    click("#menu");
+    click('[data-section="3"]');
+    if (!$("#system-actions").textContent.includes("Next"))
+      throw Error("Media commands not registered");
+    click("[data-key=remote]");
+    if (navigator.mediaSession.metadata !== null) throw Error("Stale metadata");
+    click("[data-key=remote]");
+    await wait(
+      () => navigator.mediaSession.metadata?.title === "silence",
+      "Re-enable media controls",
+    );
+    click("#done");
     click("[data-do=open]");
     await wait(
       () => $(".timeline input") && !$(".timeline input").disabled,
@@ -203,6 +223,10 @@ async function exercise() {
       "Offline setup",
     );
     $("audio").pause();
+    await wait(
+      () => navigator.mediaSession.playbackState === "paused",
+      "Media pause",
+    );
     // Open two fresh app documents on the same database. The first repairs a
     // legacy missing cover. The second must render the persisted cover again.
     const { write } = await import("/src/library/database.js");

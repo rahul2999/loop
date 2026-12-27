@@ -126,3 +126,91 @@ test("preloaded tracks switch once and obey speed, sleep and previous preference
   assert.equal(engine.queue.index, 0);
   URL.revokeObjectURL(engine.audio.src);
 });
+
+test("a locked screen can advance the preloaded queue on the original audio element and clear controls on stop", async (t) => {
+  const { createPlayer } = await import("../src/player/controller.js");
+  const handlers = {},
+    session = {
+      setActionHandler: (name, fn) => (handlers[name] = fn),
+      setPositionState(value) {
+        this.position = value;
+      },
+    };
+  Object.defineProperty(navigator, "mediaSession", {
+    value: session,
+    configurable: true,
+  });
+  globalThis.MediaMetadata = class {
+    constructor(value) {
+      Object.assign(this, value);
+    }
+  };
+  const previousAudio = globalThis.Audio;
+  t.after(() => {
+    delete navigator.mediaSession;
+    delete globalThis.MediaMetadata;
+    globalThis.Audio = previousAudio;
+    document.hidden = false;
+  });
+  class Audio extends EventTarget {
+    currentTime = 0;
+    duration = 60;
+    paused = true;
+    readyState = 4;
+    async play() {
+      this.paused = false;
+      this.onplay();
+      this.onplaying();
+    }
+    load() {
+      this.paused = true;
+    }
+    pause() {
+      if (!this.paused) {
+        this.paused = true;
+        this.onpause();
+      }
+    }
+    removeAttribute() {
+      this.src = "";
+    }
+  }
+  globalThis.Audio = Audio;
+  document.hidden = true;
+  const audio = new Audio();
+  const songs = [
+    { id: "a", title: "One" },
+    { id: "b", title: "Two" },
+  ];
+  const sources = new Map(songs.map((t) => [t.id, new Blob()]));
+  const engine = createPlayer({
+    audio,
+    sources,
+    onChange() {},
+    onPlay() {},
+    onError: assert.fail,
+  });
+  engine.start(songs, 0);
+  await tick();
+  assert.equal(session.metadata.title, "One");
+  sources.delete("b");
+  audio.paused = true;
+  audio.onended();
+  await tick();
+  assert.equal(engine.audio, audio);
+  assert.equal(engine.queue.index, 1);
+  assert.equal(session.metadata.title, "Two");
+  assert.equal(session.playbackState, "playing");
+  handlers.pause();
+  assert.equal(audio.paused, true);
+  assert.equal(session.playbackState, "paused");
+  handlers.play();
+  handlers.seekto({ seekTime: 11 });
+  assert.equal(audio.currentTime, 11);
+  handlers.stop();
+  assert.equal(session.metadata, null);
+  assert.equal(session.playbackState, "none");
+  assert.equal(audio.currentTime, 0);
+  assert.equal(session.position, undefined);
+  URL.revokeObjectURL(audio.src);
+});

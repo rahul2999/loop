@@ -105,6 +105,15 @@ export function paint(engine) {
     return;
   }
   if (player.dataset.mode !== "playing") return;
+  const { visible, wireless } = engine.output.status();
+  const route = visible
+    ? btn(
+        "route",
+        wireless ? "AirPlay active. Choose output" : "Choose AirPlay output",
+        icon("AirPlay"),
+        'class="route" aria-pressed="' + wireless + '"',
+      )
+    : "";
   player.innerHTML =
     '<div class="top">' +
     btn("close", "Collapse") +
@@ -123,13 +132,16 @@ export function paint(engine) {
     ) +
     '</div><div class="timeline"><input aria-label="Playback position" type="range" min="0" step=".1"><div class="between"><small id="elapsed"></small><small id="remaining"></small></div></div>' +
     transport(q, action) +
-    '<div class="tools">' +
+    '<div class="tools' +
+    (visible ? " with-route" : "") +
+    '">' +
     btn(
       "timer",
       "Sleep timer",
       icon("Timer") + sleepLabel(engine.deadline),
       'class="inline"',
     ) +
+    route +
     btn(
       "queue",
       "Queue",

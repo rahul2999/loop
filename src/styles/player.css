@@ -247,3 +247,23 @@ input:focus-visible {
     transition: none;
   }
 }
+
+#player .tools.with-route {
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+}
+#player .tools .route {
+  display: grid;
+  place-items: center;
+}
+#player .tools .route[aria-pressed="true"] {
+  color: #0066cf;
+}
+.dark #player .tools .route[aria-pressed="true"] {
+  color: #74b9ff;
+}
+@media (max-width: 370px) {
+  #player .with-route button {
+    gap: 4px;
+    font-size: 13px;
+  }
+}

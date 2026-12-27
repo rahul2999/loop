@@ -420,6 +420,12 @@ document.onclick = (e) => {
     case "timer":
       show("timer");
       break;
+    case "route":
+      if (!engine.output.show()) {
+        player.close();
+        notice("Choose an audio output in Control Centre.");
+      }
+      break;
     case "insert":
     case "append":
       q.edit(a === "insert" ? "next" : "end", 0, selected);
@@ -472,6 +478,7 @@ if ("serviceWorker" in navigator)
     .catch(() => notice("Offline launch unavailable. Reopen while connected."));
 
 settings({
+  engine,
   stats() {
     importer.controls();
     stats();

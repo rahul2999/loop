@@ -1,3 +1,5 @@
+import { mediaControls } from "./media.js";
+import { audioOutput } from "./output.js";
 import { Queue } from "./queue.js";
 import { read, write } from "../library/database.js";
 import { playable } from "../library/formats.js";
@@ -13,7 +15,6 @@ export function createPlayer({
   onTime = () => {},
 }) {
   const queue = new Queue(),
-    session = navigator.mediaSession,
     mix = mixer();
   let serial = 0,
     loaded = null,
@@ -22,10 +23,37 @@ export function createPlayer({
     deadline = 0,
     pending = null;
   let spare, prepared, tail, fadeTimer, preparing;
-  const report = () =>
+  let loading = false,
+    wantPlay = false;
+  let systemChanged = () => {};
+  const output = audioOutput(
+    () => audio,
+    () => {
+      onChange();
+      systemChanged();
+    },
+  );
+  const media = mediaControls({
+    element: () => audio,
+    track: () => loaded,
+    interval: () => prefs.interval,
+    changed: () => systemChanged(),
+    recover() {
+      if (!audio.paused) mix.wake();
+    },
+    commands: { play: resume, pause, stop, step },
+    interrupt() {
+      stopTail();
+      savePosition();
+    },
+  });
+  const { sync, metadata } = media;
+  const report = () => {
+    media.reset();
     onError(
       "Can’t play this track. Check the file, codec and copy protection, or reconnect its folder.",
     );
+  };
   const getFile = async (t) => {
     const file = sources.get(t.id) || (await read("audio", t.id));
     if (!file) throw Error("Missing file");
@@ -53,36 +81,20 @@ export function createPlayer({
       ["state", "cursor", null],
     ]).catch(() => onError("Could not save playback position."));
   }
-  function sync() {
-    if (!session || !prefs.remote) return;
-    try {
-      session.playbackState = audio.paused ? "paused" : "playing";
-      const d = audio.duration;
-      if (Number.isFinite(d) && d > 0)
-        session.setPositionState?.({
-          duration: d,
-          position: Math.min(d, audio.currentTime),
-          playbackRate: audio.playbackRate,
-        });
-    } catch {}
+  function pause() {
+    wantPlay = false;
+    stopTail();
+    audio.pause();
+    savePosition();
+    sync();
   }
-  function metadata() {
-    if (!session || !window.MediaMetadata) return;
-    const t = loaded,
-      source = t?.coverSource || t;
-    try {
-      session.metadata =
-        prefs.remote && t
-          ? new MediaMetadata({
-              title: t.title,
-              artist: t.artist,
-              album: t.album,
-              artwork: source.art
-                ? [{ src: source.art, type: source.picture.type }]
-                : [],
-            })
-          : null;
-    } catch {}
+  function stop() {
+    pause();
+    pending = null;
+    if (loaded) audio.currentTime = 0;
+    sleep(0);
+    save();
+    media.reset();
   }
   function route(el) {
     try {
@@ -92,20 +104,24 @@ export function createPlayer({
     }
   }
   function resume() {
-    if (!loaded) return;
+    wantPlay = true;
+    if (loading || !loaded) return;
+    media.begin();
     const token = serial;
     route(audio);
     audio.play().catch((err) => {
       if (token !== serial || err.name === "AbortError") return;
       stopTail();
+      wantPlay = false;
+      media.reset();
       if (err.name === "NotAllowedError") onError("Tap Play to continue.");
       else report();
     });
   }
-  function release(el) {
+  function release(el, revoke = true) {
     if (!el) return;
     el.pause();
-    if (el.src) URL.revokeObjectURL(el.src);
+    if (revoke && el.src) URL.revokeObjectURL(el.src);
     el.removeAttribute?.("src");
     el.load();
   }
@@ -130,6 +146,8 @@ export function createPlayer({
   async function prepare() {
     const item = next();
     if (
+      loading ||
+      loaded !== queue.track ||
       !item ||
       tail ||
       !globalThis.Audio ||
@@ -154,6 +172,14 @@ export function createPlayer({
     }
   }
   function transition(seconds) {
+    // On iPhone, keep the element that obtained playback permission. Reusing
+    // its route also prevents an AirPlay handoff when a track ends.
+    if (
+      output.status().wireless ||
+      document.hidden ||
+      (!seconds && output.status().supported)
+    )
+      return false;
     if (!prepared || prepared !== next() || spare.readyState < 2 || spare.error)
       return false;
     if (seconds) {
@@ -169,7 +195,7 @@ export function createPlayer({
     loaded = queue.track;
     pending = null;
     checkpoint = 0;
-    audio.playbackRate = prefs.speed;
+    audio.defaultPlaybackRate = audio.playbackRate = prefs.speed;
     if (seconds) {
       tail = old;
       mix.ramp(old, 1, 0, seconds);
@@ -191,25 +217,42 @@ export function createPlayer({
       token = ++serial;
     if (!t) return;
     stopTail();
-    discard();
-    if (autoplay) route(audio);
+    loading = true;
+    wantPlay = autoplay;
+    if (autoplay) {
+      media.begin();
+      route(audio);
+    }
     try {
-      const file = await getFile(t);
-      if (token !== serial) return;
-      const url = URL.createObjectURL(file);
+      let url;
+      if (prepared && prepared === queue.items[queue.index] && !spare.error) {
+        // Transfer the local URL synchronously, without another IndexedDB read.
+        url = spare.src;
+        prepared = null;
+        release(spare, false);
+      } else {
+        discard();
+        const file = await getFile(t);
+        if (token !== serial) return;
+        url = URL.createObjectURL(file);
+      }
+      loading = false;
       const old = audio.src;
       loaded = t;
       pending = position || null;
       audio.src = url;
       audio.defaultPlaybackRate = audio.playbackRate = prefs.speed;
       if (old) URL.revokeObjectURL(old);
-      if (autoplay) resume();
+      if (wantPlay) resume();
       else audio.load();
       onChange();
       save();
       metadata();
+      sync();
     } catch {
       if (serial === token) {
+        loading = false;
+        wantPlay = false;
         audio.pause();
         loaded = null;
         report();
@@ -225,9 +268,10 @@ export function createPlayer({
       ended,
     );
     if (action === "load") return load();
-    if (action === "stop") audio.pause();
+    if (action === "stop") return stop();
     audio.currentTime = 0;
     if (ended && action === "restart") resume();
+    sync();
     save();
   }
   function sleep(mins) {
@@ -238,13 +282,14 @@ export function createPlayer({
   }
   function checkTimer() {
     if (deadline > 0 && Date.now() >= deadline) {
-      audio.pause();
+      pause();
       sleep(0);
       return true;
     }
     return false;
   }
   function bind(el) {
+    output.bind(el);
     const active = (fn) => () => {
       if (audio === el) fn();
     };
@@ -258,19 +303,21 @@ export function createPlayer({
       sync();
     });
     el.onended = active(() => {
+      if (!loaded || loading || loaded !== queue.track) return;
       if (checkTimer() || deadline === -1) {
-        sleep(0);
-        audio.currentTime = 0;
-        save();
+        stop();
         return;
       }
       if (!transition(0)) step(1, true);
     });
     el.onplaying = active(() => {
-      if (!checkTimer() && loaded) onPlay(loaded);
+      if (checkTimer() || !loaded || loading) return;
+      media.playing();
+      onPlay(loaded);
+      if (document.hidden || output.status().supported) prepare();
     });
     el.onplay = active(() => {
-      sync();
+      if (!loading && loaded) media.playing();
       onChange();
     });
     el.onpause = active(() => {
@@ -284,13 +331,23 @@ export function createPlayer({
       savePosition();
       sync();
     });
-    el.onerror = active(report);
-    el.ondurationchange = active(onTime);
+    el.onerror = active(() => {
+      if (loaded && !loading) {
+        stopTail();
+        report();
+      }
+    });
+    el.ondurationchange = active(() => {
+      onTime();
+      sync();
+    });
+    el.onratechange = active(sync);
     el.addEventListener(
       "timeupdate",
       active(() => {
         onTime();
         if (checkTimer() || audio.paused || loaded !== queue.track) return;
+        media.tick();
         if (Math.abs(audio.currentTime - checkpoint) >= 5) savePosition();
         const left = (audio.duration - audio.currentTime) / prefs.speed;
         if (left > 0 && left < Math.max(12, prefs.fade + 6)) prepare();
@@ -310,40 +367,18 @@ export function createPlayer({
     bind(spare);
   }
   window.addEventListener("pagehide", savePosition);
-  document.addEventListener("visibilitychange", () => {
-    checkTimer();
+  function refreshSession() {
+    if (checkTimer()) return;
     savePosition();
-  });
-  function remote() {
-    if (!session) return;
-    if (!prefs.remote)
-      try {
-        session.playbackState = "none";
-        session.setPositionState?.();
-      } catch {}
-    for (const [key, fn] of Object.entries({
-      play: resume,
-      pause: () => audio.pause(),
-      nexttrack: () => step(1),
-      previoustrack: () => step(-1),
-      seekto: (e) => (audio.currentTime = e.seekTime),
-      seekforward: (e) =>
-        (audio.currentTime = Math.min(
-          audio.duration,
-          audio.currentTime + (e.seekOffset || prefs.interval),
-        )),
-      seekbackward: (e) =>
-        (audio.currentTime = Math.max(
-          0,
-          audio.currentTime - (e.seekOffset || prefs.interval),
-        )),
-    })) {
-      try {
-        session.setActionHandler(key, prefs.remote ? fn : null);
-      } catch {}
+    if (!audio.paused) {
+      if (document.hidden) prepare();
+      else mix.wake();
     }
+    media.refresh();
   }
-  remote();
+  window.addEventListener("pageshow", refreshSession);
+  document.addEventListener("visibilitychange", refreshSession);
+  media.configure(prefs.remote);
   return {
     queue,
     load,
@@ -351,6 +386,13 @@ export function createPlayer({
     step,
     sleep,
     updateMetadata: metadata,
+    output,
+    set onSystemChange(listener) {
+      systemChanged = listener;
+    },
+    get mediaStatus() {
+      return media.status;
+    },
     get audio() {
       return audio;
     },
@@ -363,9 +405,7 @@ export function createPlayer({
       audio.defaultPlaybackRate = audio.playbackRate = prefs.speed;
       route(audio);
       mix.configure();
-      remote();
-      metadata();
-      sync();
+      media.configure(prefs.remote);
       save();
     },
     removeImports() {
@@ -381,15 +421,21 @@ export function createPlayer({
       }
       serial++;
       loaded = null;
+      loading = false;
+      wantPlay = false;
       queue.items = [];
       release(audio);
       sleep(0);
-      metadata();
+      media.reset();
       write([["state", "playback", null]]).catch(report);
     },
     toggle() {
+      if (loading) {
+        wantPlay ? pause() : resume();
+        return;
+      }
       if (loaded !== queue.track) return load();
-      audio.paused ? resume() : audio.pause();
+      audio.paused ? resume() : pause();
     },
     async restore(find) {
       const [data, cursor] = await Promise.all([

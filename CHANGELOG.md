@@ -2,6 +2,8 @@
 
 ## Preview updates
 
+- Integrated system playback sessions, interruption handling, Safari’s AirPlay picker and remote command diagnostics. Keep the existing playback element for hidden-page and wireless transitions.
+
 - Fixed Done actions and kept Settings controls above the scrolling content.
 - Rebuild older artwork caches from local files, retry failed covers and reuse matching album art. Added support for more MP3, MP4, FLAC, AIFF and WAV picture tags.
 

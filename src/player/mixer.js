@@ -23,6 +23,10 @@ export function mixer() {
     compressor.ratio.value = prefs.level ? 4 : 1;
     compressor.knee.value = prefs.level ? 16 : 0;
   }
+  function wake() {
+    if (context && ["suspended", "interrupted"].includes(context.state))
+      context.resume().catch(() => {});
+  }
   function ready() {
     if (!canMix()) return false;
     if (!context) {
@@ -46,7 +50,7 @@ export function mixer() {
         .connect(context.destination);
       configure();
     }
-    if (context.state !== "running") context.resume().catch(() => {});
+    wake();
     return true;
   }
   function route(audio) {
@@ -70,6 +74,7 @@ export function mixer() {
     route,
     configure,
     ramp,
+    wake,
     get running() {
       return context?.state === "running";
     },

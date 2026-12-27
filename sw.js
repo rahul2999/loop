@@ -16,6 +16,8 @@ self.addEventListener("install", (e) =>
             "./src/library/playlist.js",
             "./src/styles/app.css",
             "./src/main.js",
+            "./src/player/media.js",
+            "./src/player/output.js",
             "./src/library/artwork.js",
             "./src/library/id3.js",
             "./src/library/containers.js",

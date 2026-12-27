@@ -43,7 +43,7 @@ const sections = [
       ["interval", "Seek interval"],
       ["remote", "Media controls"],
     ],
-    "Hold Previous or Next to seek. Loop can send track details and handle headset and Lock Screen commands where available.",
+    "Hold Previous or Next to seek. Media controls share track information with the system and handle supported AirPods and Lock Screen commands.",
   ],
   [
     "Library",
@@ -112,7 +112,7 @@ export function appearance() {
   root.dataset.artwork = prefs.artwork;
   $("meta[name=theme-color]").content = dark ? "#101012" : "#ffffff";
 }
-export function settings({ apply, stats, clear, remove, refresh }) {
+export function settings({ engine, apply, stats, clear, remove, refresh }) {
   const dialog = $("#settings"),
     pages = $("#pages"),
     home = $("#sections");
@@ -123,6 +123,40 @@ export function settings({ apply, stats, clear, remove, refresh }) {
   );
   appearance();
   let index = -1;
+  function updateSystem() {
+    if (index !== 3) return;
+    const status = engine.mediaStatus;
+    const labels = {
+      play: "Play",
+      pause: "Pause",
+      stop: "Stop",
+      nexttrack: "Next",
+      previoustrack: "Previous",
+      seekto: "Scrub",
+      seekforward: "Forward",
+      seekbackward: "Rewind",
+    };
+    const names = status.actions.map((action) => labels[action]);
+    const value = !status.supported
+      ? "Unavailable"
+      : !status.enabled
+        ? "Off"
+        : names.join(" · ") || "No commands registered";
+    $("#system-actions").textContent = value;
+    $("#last-action").textContent = labels[status.lastCommand] || "None yet";
+    $("#session-state").textContent = status.audioState || "System managed";
+    $("#output-state").textContent = engine.output.status().wireless
+      ? "AirPlay active"
+      : "Choose in Control Centre";
+  }
+  function systemPanel() {
+    pages.insertAdjacentHTML(
+      "beforeend",
+      '<h2>System playback</h2><dl id="system-info"><dt>Registered commands</dt><dd id="system-actions"></dd><dt>Last remote command</dt><dd id="last-action"></dd><dt>Audio session</dt><dd id="session-state"></dd><dt>Audio output</dt><dd id="output-state"></dd></dl><p>Play a song and try a headset control. iOS decides which commands and Now Playing views are available.</p>',
+    );
+    updateSystem();
+  }
+  engine.onSystemChange = updateSystem;
   function screen(i) {
     const previous = index;
     index = i;
@@ -157,6 +191,7 @@ export function settings({ apply, stats, clear, remove, refresh }) {
           ? '<div class="group">' + rows.map(row).join("") + "</div>"
           : "") + (hint ? "<p>" + hint + "</p>" : "");
       $("#return").focus();
+      if (i === 3) systemPanel();
       if (i === 5) stats();
     }
     $("#settings-body").scrollTop = 0;
@@ -187,6 +222,7 @@ export function settings({ apply, stats, clear, remove, refresh }) {
     const saved = change(data);
     appearance();
     apply();
+    updateSystem();
     if (!saved)
       $("#feedback").textContent =
         "Preferences apply for this session only. Storage is unavailable.";

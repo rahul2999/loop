@@ -22,6 +22,8 @@ async function checkOffline() {
     const required = [
       "index.html",
       "src/main.js",
+      "src/player/media.js",
+      "src/player/output.js",
       "src/library/artwork.js",
       "src/library/id3.js",
       "src/library/containers.js",

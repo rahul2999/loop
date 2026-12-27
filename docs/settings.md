@@ -54,3 +54,23 @@ Loop checks older imports in the background when you reopen the updated app. Kee
 If a song has no readable picture, Loop can reuse one from another locally available song with the same named album and artist. To rescan manually, open **Settings → Storage & backup → Refresh metadata**. Reconnect session-only files first.
 
 Loop reads embedded pictures up to 16 MiB. It does not fetch image links or use thumbnails generated separately by Files. An image shown in another app may still be unavailable if the file has no supported embedded art.
+
+## AirPods, Lock Screen and Dynamic Island
+
+Launch Loop from its Home Screen icon. Start an imported song and leave **Settings → Controls → Media controls** on. Choose AirPods in Control Centre. Loop does not need microphone access or Bluetooth pairing permission.
+
+Loop registers play, pause, previous, next, stop, scrubbing and relative seeking individually with the [Media Session API](https://developer.mozilla.org/en-US/docs/Web/API/MediaSession). The browser may accept only a subset. The Previous command follows your setting. Relative seeking uses your chosen interval if the system does not supply one.
+
+Loop publishes the title, artist, album, available artwork, playback speed, elapsed time and duration. iOS decides whether and how to display Now Playing on the Lock Screen, in Control Centre and in the Dynamic Island. Loop is a web app. It does not create a custom native Live Activity or access AirPods sensors.
+
+On supporting browsers Loop requests the playback [audio session](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) when starting playback. After an interruption it follows the system's play or pause state. Loop does not force a paused song to restart. A Safari AirPlay button appears in Now Playing when the browser exposes an available route. Some receivers cannot play local files. For Bluetooth, use Control Centre.
+
+### Check your iPhone
+
+1. Import two local songs with different covers. Enable preloading and turn off crossfade and sound effects for the first test.
+2. Play the first song, lock the screen and check its title, artist, cover and progress. Try pausing and resuming with AirPods. Use next and previous if supported by your model.
+3. Scrub on the Lock Screen and compare the position in Loop. On a supported iPhone, check the Dynamic Island while another app is open.
+4. Leave the screen locked through a track change. Check the new cover, duration and active audio output. Repeat in airplane mode with Bluetooth enabled and the songs stored offline.
+5. After a call, check that Loop respects the system pause state. Open **Settings → Controls → System playback** to check the registered commands, audio session and last remote action received this session. The browser may handle some commands itself.
+
+Background execution is managed by iOS. Loop preloads the next song and uses a single playback element at hidden-page track boundaries. Crossfades are skipped while hidden or using AirPlay. Web Audio effects can still affect background playback. If audio stalls, switch off effects and relaunch. Browser tests cannot verify hardware gestures, routing or iOS system surfaces.

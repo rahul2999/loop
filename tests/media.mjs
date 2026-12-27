@@ -1,0 +1,205 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mediaControls } from "../src/player/media.js";
+import { audioOutput } from "../src/player/output.js";
+
+function harness(unsupported = []) {
+  const handlers = new Map(),
+    positions = [],
+    calls = [];
+  const mediaSession = {
+    setActionHandler(key, value) {
+      if (unsupported.includes(key)) throw new TypeError("Unsupported");
+      handlers.set(key, value);
+    },
+    setPositionState(value) {
+      positions.push(value);
+    },
+  };
+  const audioSession = Object.assign(new EventTarget(), {
+    type: "auto",
+    state: "active",
+  });
+  const state = {
+    audio: { paused: false, duration: 90, currentTime: 8, playbackRate: 1.25 },
+    track: {
+      title: "Track 1",
+      artist: "Artist",
+      album: "Album",
+      art: "blob:local",
+      picture: { type: "image/jpeg" },
+    },
+  };
+  class Metadata {
+    constructor(data) {
+      if (unsupported.includes("art") && data.artwork)
+        throw new TypeError("Invalid artwork");
+      Object.assign(this, data);
+    }
+  }
+  const controls = mediaControls({
+    platform: { mediaSession, audioSession },
+    Metadata,
+    element: () => state.audio,
+    track: () => state.track,
+    commands: {
+      play: () => calls.push("play"),
+      pause: () => calls.push("pause"),
+      stop: () => calls.push("stop"),
+      step: (n) => calls.push(n),
+    },
+    interval: () => 10,
+    interrupt: () => calls.push("interruption"),
+  });
+  controls.configure(true);
+  return {
+    controls,
+    handlers,
+    positions,
+    mediaSession,
+    audioSession,
+    state,
+    calls,
+  };
+}
+test("remote controls and Now Playing follow the active track, including album artwork and speed", () => {
+  const {
+    controls,
+    handlers,
+    positions,
+    mediaSession,
+    audioSession,
+    state,
+    calls,
+  } = harness();
+  controls.begin();
+  assert.equal(audioSession.type, "playback");
+  assert.equal(mediaSession.playbackState, "playing");
+  assert.equal(mediaSession.metadata.title, "Track 1");
+  assert.equal(mediaSession.metadata.artwork[0].src, "blob:local");
+  assert.deepEqual(positions.at(-1), {
+    duration: 90,
+    position: 8,
+    playbackRate: 1.25,
+  });
+  for (const key of ["play", "pause", "nexttrack", "previoustrack", "stop"])
+    handlers.get(key)();
+  assert.deepEqual(calls, ["play", "pause", 1, -1, "stop"]);
+  assert.equal(controls.status.lastCommand, "stop");
+  state.track = {
+    title: "Track 2",
+    artist: "Artist",
+    album: "Album",
+    coverSource: state.track,
+  };
+  state.audio = { paused: true, currentTime: 1, playbackRate: 1, duration: 30 };
+  controls.refresh();
+  assert.equal(mediaSession.metadata.title, "Track 2");
+  assert.equal(mediaSession.metadata.artwork[0].src, "blob:local");
+  assert.equal(mediaSession.playbackState, "paused");
+  assert.equal(positions.at(-1).duration, 30);
+});
+test("scrubbing clamps positions, respects seek offsets and falls back if fast seek fails", () => {
+  const { handlers, state, controls, positions } = harness();
+  handlers.get("seekbackward")({});
+  assert.equal(state.audio.currentTime, 0);
+  handlers.get("seekforward")({ seekOffset: 7 });
+  assert.equal(state.audio.currentTime, 7);
+  handlers.get("seekforward")();
+  assert.equal(state.audio.currentTime, 17);
+  state.audio.fastSeek = (value) => {
+    state.audio.currentTime = value - 1;
+  };
+  handlers.get("seekto")({ fastSeek: true, seekTime: 42 });
+  assert.equal(state.audio.currentTime, 41);
+  state.audio.fastSeek = () => {
+    throw Error();
+  };
+  handlers.get("seekto")({ fastSeek: true, seekTime: 120 });
+  assert.equal(state.audio.currentTime, 90);
+  handlers.get("seekto")({ seekTime: NaN });
+  assert.equal(state.audio.currentTime, 90);
+  state.audio.duration = Infinity;
+  handlers.get("seekbackward")();
+  assert.equal(state.audio.currentTime, 90);
+  controls.sync();
+  assert.equal(positions.at(-1), undefined);
+});
+test("interruption updates playback state without forcing a restart", () => {
+  const { mediaSession, audioSession, calls, state } = harness();
+  audioSession.state = "interrupted";
+  audioSession.dispatchEvent(new Event("statechange"));
+  assert.equal(mediaSession.playbackState, "paused");
+  state.audio.paused = true;
+  audioSession.state = "active";
+  audioSession.dispatchEvent(new Event("statechange"));
+  assert.equal(mediaSession.playbackState, "paused");
+  assert.deepEqual(calls, ["interruption"]);
+});
+test("missing APIs and unsupported actions do not prevent other controls, disabling clears state", () => {
+  const { controls, handlers, mediaSession, positions, calls } = harness([
+    "stop",
+    "seekto",
+    "art",
+  ]);
+  assert.equal(mediaSession.metadata.title, "Track 1");
+  assert.ok(!controls.status.actions.includes("stop"));
+  const previous = handlers.get("previoustrack");
+  previous();
+  controls.configure(false);
+  previous();
+  assert.deepEqual(calls, [-1]);
+  assert.ok([...handlers.values()].every((val) => val === null));
+  assert.equal(mediaSession.metadata, null);
+  assert.equal(mediaSession.playbackState, "none");
+  assert.equal(positions.at(-1), undefined);
+  controls.configure(true);
+  assert.equal(mediaSession.playbackState, "playing");
+  const empty = mediaControls({
+    platform: {},
+    commands: {},
+    track: () => null,
+    element: () => ({}),
+  });
+  empty.configure(true);
+  empty.begin();
+  empty.playing();
+  empty.sync();
+  empty.refresh();
+  empty.reset();
+  assert.equal(empty.status.supported, false);
+});
+test("AirPlay uses the current element and respects Safari availability and route events", () => {
+  let selected = 0,
+    changes = 0;
+  const a = Object.assign(new EventTarget(), {
+    webkitShowPlaybackTargetPicker() {
+      selected++;
+    },
+  });
+  let active = a;
+  const output = audioOutput(
+    () => active,
+    () => changes++,
+  );
+  output.bind(a);
+  const emit = (availability) =>
+    a.dispatchEvent(
+      Object.assign(new Event("webkitplaybacktargetavailabilitychanged"), {
+        availability,
+      }),
+    );
+  emit("not-available");
+  assert.equal(output.show(), false);
+  emit("available");
+  assert.ok(output.show());
+  assert.equal(selected, 1);
+  a.webkitCurrentPlaybackTargetIsWireless = true;
+  a.dispatchEvent(new Event("webkitcurrentplaybacktargetiswirelesschanged"));
+  assert.ok(output.status().wireless);
+  assert.equal(changes, 3);
+  active = new EventTarget();
+  assert.equal(output.show(), false);
+  emit("available");
+  assert.equal(changes, 3);
+});

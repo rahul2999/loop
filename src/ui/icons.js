@@ -1,4 +1,6 @@
 const paths = {
+  AirPlay:
+    "M3 10a9 9 0 1 1 16.2 5.4M3 10q0 3 1.8 5.4M8 13a5 5 0 1 1 8 0M12 14l-6 7h12Z",
   Ascending: "M4 7l4-4 4 4M8 3v18M14 7h2m-2 5h5m-5 5h7",
   Descending: "M4 17l4 4 4-4M8 3v18M14 7h7m-7 5h5m-5 5h2",
   Favourites: "M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12Z",
