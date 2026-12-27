@@ -2,6 +2,10 @@
 
 ## Preview updates
 
+- Refined the iPhone layout with collapsing titles, a floating mini-player and tabs, and a new empty library. Added a tappable recent shelf and playlist cover collages.
+- Updated Now Playing with queue position, a larger seek target and album details. Song options and the sleep timer open over the artwork. Swipe down on the menu heading to return to the player.
+- Added in-app playlist naming, validation and deletion confirmation. Added browser checks for menu dismissal, navigation and phone safe areas.
+
 - Migrated the interface to React, strict TypeScript, Zustand and Vite. Kept the existing storage keys, offline copies, queue format and backup compatibility.
 - Refresh system playback information when audio starts, after handoffs and when returning to the app. Added regression checks for lost session state.
 - Skip visual progress work while hidden, reduce position writes and render a smaller window of large song lists. See [measurements and iPhone checks](docs/playback.md).

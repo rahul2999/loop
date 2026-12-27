@@ -8,6 +8,7 @@ test("mobile settings, local import, playback, gestures and offline readiness", 
   page.on("pageerror", (error) => console.error(error));
   await page.goto("/");
   await page.evaluate("window.checkGestures=" + checkGestures.toString());
+  await page.evaluate(prepareAudio);
   await page.evaluate(exercise);
   await context.setOffline(true);
   await page.reload();
@@ -38,6 +39,24 @@ test("mobile settings, local import, playback, gestures and offline readiness", 
     .toBe("alpha");
   await expect(page.locator("audio")).toHaveJSProperty("paused", false);
 });
+
+function prepareAudio() {
+  const b = new DataView(new ArrayBuffer(80044));
+  b.setUint32(0, 0x52494646);
+  b.setUint32(4, 80036, true);
+  b.setUint32(8, 0x57415645);
+  b.setUint32(12, 0x666d7420);
+  b.setUint32(16, 16, true);
+  b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true);
+  b.setUint32(28, 16000, true);
+  b.setUint16(32, 2, true);
+  b.setUint16(34, 16, true);
+  b.setUint32(36, 0x64617461);
+  b.setUint32(40, 80000, true);
+  window.silentWav = b;
+}
 
 async function exercise() {
   const $ = (s) => document.querySelector(s);
@@ -80,20 +99,7 @@ async function exercise() {
   await click("#menu");
   await click("#done");
   if (settings.open) throw Error("Settings Done");
-  const b = new DataView(new ArrayBuffer(80044));
-  b.setUint32(0, 0x52494646);
-  b.setUint32(4, 80036, true);
-  b.setUint32(8, 0x57415645);
-  b.setUint32(12, 0x666d7420);
-  b.setUint32(16, 16, true);
-  b.setUint16(20, 1, true);
-  b.setUint16(22, 1, true);
-  b.setUint32(24, 8000, true);
-  b.setUint32(28, 16000, true);
-  b.setUint16(32, 2, true);
-  b.setUint16(34, 16, true);
-  b.setUint32(36, 0x64617461);
-  b.setUint32(40, 80000, true);
+  const b = window.silentWav;
   const input = new DataTransfer();
   input.items.add(new File([b], "silence.wav", { type: "audio/wav" }));
   $("#files").files = input.files;
@@ -321,4 +327,136 @@ test("large pre-migration library, search, settings and playlists survive a relo
   await click("group1");
   await expect(page.locator("[data-do=song0]")).toContainText("Song 1");
   await expect(page.locator("[data-do=song1]")).toContainText("Song 2");
+});
+
+test("playlist dialogs validate names and return to the correct screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const click = (name) => page.locator('[data-do="' + name + '"]').click();
+  await click("Playlists");
+  await click("new");
+  const prompt = page.locator("#playlist-prompt");
+  const input = prompt.getByRole("textbox", { name: "Playlist name" });
+  const create = prompt.getByRole("button", { name: "Create" });
+  await expect(input).toBeFocused();
+  await expect(create).toBeDisabled();
+  await input.fill(" Favourites ");
+  await expect(create).toBeDisabled();
+  await input.fill(" Late nights ");
+  await create.click();
+  await click("group1");
+  await expect(page.locator("main h1")).toHaveText("Late nights");
+  await click("edit");
+  await click("rename");
+  await expect(input).toHaveValue("Late nights");
+  await input.fill("Sunday");
+  await input.press("Enter");
+  await expect(page.locator("#player h1")).toHaveText("Sunday");
+  await click("deletePlaylist");
+  await prompt.getByText("Cancel").click();
+  await expect(page.locator("#player h1")).toHaveText("Sunday");
+  await click("deletePlaylist");
+  await prompt.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.locator("main h1")).toHaveText("Playlists");
+  await expect(page.locator(".playlists .row")).toHaveCount(1);
+});
+
+test("phone safe areas, short menus and the pinned Library title", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#menu")).toBeEnabled();
+  await page.evaluate(prepareAudio);
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open("loop");
+      req.onsuccess = () => resolve(req.result);
+    });
+    const ids = Array.from({ length: 30 }, (_, i) => String(i + 1));
+    const tx = db.transaction(["tracks", "state", "audio"], "readwrite");
+    tx.objectStore("audio").put(
+      new File([window.silentWav], "song.wav", { type: "audio/wav" }),
+      ids[0],
+    );
+    for (const id of ids)
+      tx.objectStore("tracks").put(
+        {
+          id,
+          title: "Track " + id,
+          artist: "Artist",
+          album: "Album",
+          genre: "Genre",
+          added: +id,
+          size: 0,
+          artworkVersion: 1,
+        },
+        id,
+      );
+    tx.objectStore("state").put(
+      { favourites: [], lists: {}, historyIds: ids.slice(0, 4) },
+      0,
+    );
+    tx.objectStore("state").put(
+      { ids, index: 0, position: 0, repeat: 0 },
+      "playback",
+    );
+    await new Promise((resolve) => (tx.oncomplete = resolve));
+    db.close();
+  });
+  await page.reload();
+  const click = (name) => page.locator('[data-do="' + name + '"]').click();
+  const player = page.locator("#player");
+  for (const [width, height, top, bottom] of [
+    [320, 568, 0, 0],
+    [375, 812, 54, 34],
+    [390, 844, 54, 34],
+    [430, 932, 59, 34],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.addStyleTag({
+      content: ":root{--safe-top:" + top + "px;--safe-bottom:" + bottom + "px}",
+    });
+    await expect(page.locator("#mini .row")).toBeVisible();
+    if (height >= 812) {
+      const label = await page.locator(".shelf small").first().boundingBox();
+      expect(label.y + label.height).toBeLessThan(
+        (await page.locator("#mini").boundingBox()).y,
+      );
+    }
+    await page.locator("#mini .row").click();
+    await expect(player).toBeVisible();
+    expect(
+      await player.evaluate((p) => p.scrollHeight - p.clientHeight),
+    ).toBeLessThanOrEqual(1);
+    const tools = await page.locator(".tools").boundingBox();
+    expect(tools.y + tools.height).toBeLessThanOrEqual(height - bottom);
+    await click("close");
+  }
+  await page.locator("#mini .row").click();
+  await click("timer");
+  const menu = page.locator("dialog.quick");
+  await expect(menu).toBeVisible();
+  expect((await menu.boundingBox()).y).toBeGreaterThan(200);
+  await page.mouse.click(130, 125);
+  await expect(menu).toBeHidden();
+  await expect(player).toBeVisible();
+  await click("options");
+  await click("create");
+  await page.getByRole("textbox", { name: "Playlist name" }).fill("Runs");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(menu).toBeHidden();
+  await expect(player.locator(".hero")).toBeVisible();
+  await expect(player.locator(".player-toast")).toHaveText("Added to Runs");
+  await click("close");
+  await page.locator(".shelf-heading button").click();
+  await expect(page.locator("main h1")).toHaveText("Recently Played");
+  await click("back");
+  await click("Songs");
+  await page.evaluate(() => scrollTo(0, 320));
+  await expect(page.locator("header")).toHaveClass(/compact-title/);
+  await expect(page.locator("#small-title")).toHaveText("Songs");
+  await click("back");
+  await expect(page.locator("header")).not.toHaveClass(/compact-title/);
 });

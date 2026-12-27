@@ -5,18 +5,27 @@ import type { Track } from "../types/index.ts";
 
 export type Glyph = keyof typeof paths;
 export function Icon({ name, fill = false }: { name: Glyph; fill?: boolean }) {
-  const solid = ["Play", "Pause", "Next", "Previous"].includes(name);
+  const solid = [
+    "Play",
+    "Pause",
+    "Next",
+    "Previous",
+    "Songs",
+    "Library",
+    "Playlists",
+    "PlayNext",
+  ].includes(name);
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
       stroke="currentColor"
-      strokeWidth={name === "More" ? 3.4 : solid ? 1 : 1.85}
+      strokeWidth={name === "More" ? 3.4 : solid ? 0.65 : 1.85}
       strokeLinejoin="round"
       strokeLinecap="round"
       fill={fill || solid ? "currentColor" : "none"}
     >
-      <path d={paths[name]} />
+      <path d={paths[name]} fillRule="evenodd" />
     </svg>
   );
 }
@@ -73,7 +82,7 @@ export function Cover({
           }}
         />
       ) : (
-        <Icon name="Record" />
+        <span aria-hidden="true" className="record" />
       )}
     </div>
   );

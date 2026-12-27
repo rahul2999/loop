@@ -11,10 +11,14 @@
 }
 #settings-body,
 #player:not([data-mode="playing"]),
-main:has(.back) {
+header:has(.back) ~ #stage main {
   touch-action: pan-y pinch-zoom;
 }
 #mini [data-do="open"] {
+  touch-action: pinch-zoom;
+}
+#player .sheet-heading,
+#player .song-summary {
   touch-action: pinch-zoom;
 }
 #player[data-mode="playing"] .top {
@@ -51,6 +55,7 @@ main:has(.back) {
 @media (prefers-reduced-motion: no-preference) {
   #player[open]::backdrop,
   #settings[open]::backdrop,
+  #player .quick[open]::backdrop,
   #folder-choice[open]::backdrop {
     animation: loop-dim 0.2s ease-out;
   }

@@ -191,6 +191,7 @@ export function NowPlaying() {
   if (!t) return null;
   return (
     <>
+      <div className="player-toast" role="status" />
       <div className="top">
         <Action
           id="close"
@@ -198,7 +199,12 @@ export function NowPlaying() {
           icon="Collapse"
           onClick={() => playerBack()}
         />
-        <b>Now Playing</b>
+        <div className="player-heading">
+          <b>Now Playing</b>
+          <small>
+            {q.index + 1} of {q.items.length}
+          </small>
+        </div>
         <Action
           id="options"
           label="Song options"
@@ -209,7 +215,11 @@ export function NowPlaying() {
       <Cover t={t} kind="hero" onLoad={tint} />
       <div className="between">
         <div className="info">
-          <Details t={t} />
+          <span>{t.title}</span>
+          <small>
+            {t.artist}
+            {t.album && t.album !== "Unknown album" && " · " + t.album}
+          </small>
         </div>
         <Action
           id="heart"
@@ -261,7 +271,7 @@ export function NowPlaying() {
           className="inline"
           onClick={() => show("queue")}
         >
-          Queue <span className="count">{q.items.length - q.index - 1}</span>
+          Queue
         </Action>
       </div>
     </>

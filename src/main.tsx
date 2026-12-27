@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
-import { Icon } from "./components/Shared.tsx";
+import { PlaylistPrompt } from "./components/PlaylistPrompt.tsx";
 import { Library, Tabs } from "./screens/Library.tsx";
 import { Mini } from "./screens/NowPlaying.tsx";
 import { Sheets } from "./screens/Sheets.tsx";
@@ -22,13 +22,7 @@ import { $ } from "./services/dom.ts";
 function App() {
   return (
     <>
-      {createPortal(
-        <>
-          <Icon name="Mark" />
-          Loop
-        </>,
-        $("header strong"),
-      )}
+      <PlaylistPrompt />
       {createPortal(<Tabs />, $("nav"))}
       {createPortal(<Mini />, $("#mini"))}
       {createPortal(<Sheets />, player)}

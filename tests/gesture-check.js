@@ -65,10 +65,10 @@ export async function checkGestures(wait) {
   await wait(() => $(".hero"), "Queue back");
   await click("[data-do=timer]");
   swipe("#player h1", 180, 5);
-  await wait(() => $(".hero"), "Timer back");
+  await wait(() => !$(".quick") && $(".hero"), "Timer back");
   await click("[data-do=options]");
-  swipe("#player h2", 190, 4);
-  await wait(() => $(".hero"), "Song options back");
+  swipe("#player h2", 3, 210);
+  await wait(() => !$(".quick") && $(".hero"), "Song options back");
   swipe(".hero", -120, 1);
   await wait(
     () => $("audio").src !== source && !$("audio").paused,

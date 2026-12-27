@@ -125,10 +125,13 @@ export function finishBack(node: HTMLElement, back: () => void) {
     back,
   );
 }
-export function dismiss(dialog: HTMLDialogElement) {
+export function dismiss(
+  dialog: HTMLDialogElement,
+  close = () => dialog.close(),
+) {
   const mode = dialog.dataset.mode;
   const end = { transform: "translate3d(0,100%,0)", borderRadius: "24px" };
   play(dialog, [release(dialog), end], 215, () => {
-    if (dialog.open && dialog.dataset.mode === mode) dialog.close();
+    if (dialog.open && dialog.dataset.mode === mode) close();
   });
 }

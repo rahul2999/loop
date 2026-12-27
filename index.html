@@ -12,9 +12,10 @@
 <link rel="stylesheet" href="src/styles/settings.css">
 <link rel="stylesheet" href="src/styles/dock.css">
 <link rel="stylesheet" href="src/styles/library.css">
+<link rel="stylesheet" href="src/styles/sheets.css">
 <link rel="stylesheet" href="src/styles/motion.css">
 <body>
-<header><strong></strong><button id="menu" aria-label="Settings" disabled></button></header>
+<header><div id="leading"></div><div id="small-title" aria-hidden="true"></div><div class="actions"><div id="trailing"></div><button id="menu" aria-label="Settings" disabled></button></div></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
 <div role="status" id="notice"></div>
 <button hidden id="cancel-import">Stop import</button>

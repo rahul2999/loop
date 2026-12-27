@@ -1,30 +1,265 @@
-main .title {
-  gap: 18px;
-}
 .title h1 {
-  min-width: 0;
-  line-height: 1.12;
-  margin: 18px 0 22px;
+  margin: 8px 0 18px;
 }
-.circle {
-  border-radius: 50%;
-  background: var(--surface);
+.shelf-heading {
+  margin: clamp(10px, calc(var(--usable) * 0.02), 22px) 0 4px;
+}
+.shelf-heading button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.shelf-heading svg {
+  width: 17px;
+  stroke-width: 3;
+  color: var(--muted);
+}
+.shelf {
+  display: flex;
+  overflow: auto;
+  gap: 14px;
+  margin-right: -20px;
+  scrollbar-width: none;
+}
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+.shelf button {
   flex: none;
+  width: clamp(108px, min(35vw, calc(var(--usable) * 0.155)), 156px);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
 }
-.circle svg {
+.shelf .cover {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.shelf span:not(.record) {
+  font-size: 0.9375rem;
+}
+.shelf small {
+  font-size: 0.8125rem;
+}
+.compact main .row:not(.categories .row) {
+  min-height: 52px;
+  font-size: 0.9375rem;
+  gap: 10px;
+}
+.compact main .categories .row {
+  min-height: 44px;
+}
+.compact main .row .cover,
+.compact main .row .mosaic {
+  width: 36px;
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 0 13px;
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.search-field svg {
   width: 21px;
 }
-main .back {
-  margin: 8px 0 -10px -5px;
-  gap: 2px;
-  color: var(--muted);
-  font-weight: 500;
+.search-field input {
+  font-size: 1rem;
+  flex: 1;
+  width: 100%;
+  cursor: text;
+  color: var(--ink);
+  outline: 0;
+}
+.search-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.collection-detail {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin: 18px auto 25px;
+}
+.collection-detail > div:last-child {
+  min-width: 0;
+}
+.collection-detail h1 {
+  font-size: 1.625rem;
+}
+.collection-detail p {
+  margin: 6px 0;
+  font-size: 1rem;
+}
+.collection-detail > .cover,
+.collection-detail > .mosaic {
+  width: 32%;
+  border-radius: 17px;
+  box-shadow: 0 6px 14px #1111;
+}
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  aspect-ratio: 1;
+  overflow: hidden;
+  flex: none;
+}
+.collection.playlists .row {
+  min-height: 84px;
+  font-weight: 600;
+}
+.playlists .row > .cover,
+.playlists .mosaic {
+  width: 68px;
+  border-radius: 13px;
+}
+.playlists .row:not(:last-child)::after {
+  left: 81px;
+}
+.compact .collection .row:not(:last-child)::after,
+.compact .song:not(:last-child)::after {
+  left: 46px;
+}
+main .mosaic .cover,
+.compact main .row .mosaic .cover {
+  border-radius: 0;
+  width: 100%;
+}
+main .liked-tile {
+  background: linear-gradient(145deg, #67656b, #18181c);
+  color: #fff;
+}
+.playlists .row small {
+  margin-top: 4px;
+}
+.empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(var(--usable) - 245px);
+  text-align: center;
+  padding: 22px 0;
+}
+.empty h2 {
+  font-size: 1.5rem;
+  margin: clamp(32px, 5dvh, 52px) 0 10px;
+  letter-spacing: -0.035em;
+}
+.empty p {
+  margin: 0 auto 26px;
+  max-width: 260px;
+  line-height: 1.4;
+  font-size: 1rem;
+}
+.sleeve {
+  position: relative;
+  width: clamp(104px, 18dvh, 164px);
+  aspect-ratio: 1;
+  transform: translateX(-14%);
+  isolation: isolate;
+}
+.sleeve .record {
+  position: absolute;
+  inset: 1% auto auto 36%;
+  width: 98%;
+  z-index: -1;
+  box-shadow:
+    0 10px 15px -4px #0003,
+    inset 0 0 0 2px #111;
+}
+.sleeve div {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  transform: rotate(-7deg);
+  border-radius: 15%;
+  background: linear-gradient(
+    138deg,
+    #fefefe 5%,
+    #f2f2f3 29%,
+    #e3e3e7 58%,
+    #c8c9d0 100%
+  );
+  box-shadow:
+    inset 0 2px 3px #fffd,
+    inset -1px -2px 3px #4f515b2b,
+    0 0 0 0.7px #0001,
+    0 1px 3px #0002,
+    0 18px 26px -9px #0e0e2040;
+}
+.sleeve div::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    100deg,
+    #ffffff16 0 0.6px,
+    transparent 0.6px 1.4px
+  );
+}
+.sleeve svg {
+  color: #222225;
+  width: 53%;
+  height: 53%;
+  stroke-width: 2.8;
+  filter: drop-shadow(0 2px 1px white);
+}
+.empty .import-actions {
+  width: min(100%, 270px);
+  display: grid;
+  gap: 10px;
+}
+.empty .import-actions button {
+  border-radius: 28px;
+  font-size: 1rem;
+  min-height: 50px;
+}
+.empty .import-actions button:first-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+.empty .import-actions button + button {
+  background: var(--surface);
+}
+@media (max-height: 824px) {
+  .title h1 {
+    margin: 5px 0 13px;
+  }
+  .shelf-heading {
+    margin: 7px 0 2px;
+  }
+  .shelf button {
+    width: clamp(102px, min(35vw, calc(var(--usable) * 0.15)), 136px);
+  }
+}
+@media (max-height: 630px) {
+  .empty h2 {
+    margin-top: 22px;
+  }
+  .empty p {
+    margin-bottom: 18px;
+  }
+  .empty {
+    padding-block: 12px;
+  }
+}
+.import-actions svg {
+  width: 21px;
+  height: 21px;
 }
 .categories {
   border-radius: 20px;
 }
 .categories .row {
-  min-height: 55px;
+  min-height: clamp(44px, calc(var(--usable) * 0.0605), 54px);
   gap: 10px;
   border-bottom: 0;
   position: relative;
@@ -41,6 +276,8 @@ main .back {
 }
 .categories .row svg:first-child {
   margin-right: 5px;
+  width: 23px;
+  stroke-width: 1.85;
 }
 .categories .row span {
   letter-spacing: -0.025em;
@@ -110,7 +347,7 @@ main .cover:after {
   box-shadow: 0 5px 15px #13131a0d;
 }
 .album span,
-.shelf span {
+.shelf span:not(.record) {
   display: block;
   font-weight: 600;
   letter-spacing: -0.025em;
@@ -133,7 +370,7 @@ main .cover:after {
   width: 56px;
   border-radius: 12px;
 }
-.collection .row:not(:last-child)::after {
+.collection:not(.playlists) .row:not(:last-child)::after {
   left: 69px;
 }
 .song .row,
@@ -151,7 +388,7 @@ main .cover:after {
 }
 .song .row[aria-current="true"],
 .dark .song .row[aria-current="true"] {
-  color: #0872df;
+  color: var(--accent);
   font-weight: 650;
 }
 .dark .song .row[aria-current="true"] {
@@ -178,7 +415,7 @@ main .cover:after {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 550;
 }
 .sortbar label svg {
@@ -205,53 +442,16 @@ main .cover:after {
 }
 .bar button {
   min-height: 48px;
-  border-radius: 16px;
+  border-radius: 24px;
 }
 .load-more {
   display: block;
   margin: 12px auto;
   grid-column: 1 / -1;
 }
-#folder-choice {
-  width: min(93%, 430px);
-  height: auto;
-  border-radius: 26px;
-  margin: auto auto calc(12px + env(safe-area-inset-bottom));
-  padding: 24px;
-  text-align: center;
-}
-#folder-choice h2 {
-  margin: 6px 0 10px;
-}
-#folder-choice strong {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--muted);
-}
-#folder-choice p {
-  max-width: 30ch;
-  margin: 16px auto 22px;
-}
-#folder-choice button {
-  width: 100%;
-  margin: 2px 0;
-  font-size: 16px;
-  min-height: 48px;
-}
-#folder-choice button:last-child {
-  color: var(--muted);
-}
-#folder-choice::backdrop {
-  background: #0006;
-  backdrop-filter: blur(5px);
-}
-#player[data-mode="options"] p,
-#notice {
-  overflow-wrap: anywhere;
-}
 #cancel-import {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 @media (max-width: 350px) {
   .albums {

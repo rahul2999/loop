@@ -258,7 +258,9 @@ export function Settings() {
             data-section={j}
             onClick={() => useUI.setState({ settings: j })}
           >
-            <Icon name={k} />
+            <i className="setting-icon">
+              <Icon name={k} />
+            </i>
             <span>{title}</span>
             <Icon name="Right" />
           </button>

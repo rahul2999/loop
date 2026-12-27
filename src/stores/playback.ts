@@ -65,8 +65,7 @@ export function like(t: Track) {
   render();
   update("playback");
 }
-export function createList() {
-  const name = prompt("Playlist name")?.trim();
+export function createList(name: string) {
   if (!name || name in library.lists || name === "Favourites") return;
   library.lists[name] = [];
   save();

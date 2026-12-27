@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { requestName } from "../components/PlaylistPrompt.tsx";
 import { useDeferredValue, useMemo, useLayoutEffect } from "react";
 import { Rows } from "../components/Rows.tsx";
 import { Action, Cover, Details, Icon } from "../components/Shared.tsx";
@@ -74,7 +76,12 @@ export function ImportButtons() {
           Open folder
         </Action>
       )}
-      <Action id="import" label="Import files" onClick={() => open("add")}>
+      <Action
+        id="import"
+        icon="Files"
+        label="Import files"
+        onClick={() => open("add")}
+      >
         Import files
       </Action>
     </>
@@ -83,16 +90,24 @@ export function ImportButtons() {
 function Recent() {
   useLoop((s) => s.history);
   const recent = prefs.history ? tracksFor(library.historyIds) : [];
-  if (!recent.length) return null;
+  const title = recent.length ? "Recently Played" : "Recently Added";
+  const items = recent.length
+    ? recent
+    : ordered(catalog.items, "Recently Added").slice(0, 12);
   return (
     <>
-      <h2>Recently Played</h2>
+      <h2 className="shelf-heading">
+        <button onClick={() => push(title)}>
+          {title}
+          <Icon name="Right" />
+        </button>
+      </h2>
       <div className="shelf">
-        {recent.map((t, i) => (
+        {items.map((t, i) => (
           <button
             key={t.id}
             data-do={"recent" + i}
-            onClick={() => engine.start(recent, i)}
+            onClick={() => engine.start(items, i)}
           >
             <Cover t={t} />
             <span>{t.title}</span>
@@ -219,13 +234,16 @@ function Search() {
   const results = useMemo(() => search(sorted, query), [sorted, query]);
   return (
     <>
-      <input
-        type="search"
-        placeholder="Songs, artists, albums or genres"
-        aria-label="Search songs"
-        value={input}
-        onChange={(e) => useUI.setState({ query: e.target.value })}
-      />
+      <label className="search-field">
+        <Icon name="Search" />
+        <input
+          type="search"
+          placeholder="Songs, artists, albums or genres"
+          aria-label="Search songs"
+          value={input}
+          onChange={(e) => useUI.setState({ query: e.target.value })}
+        />
+      </label>
       <div id="results">
         {results.length ? (
           <Songs tracks={results} />
@@ -236,18 +254,45 @@ function Search() {
     </>
   );
 }
+function PlaylistArt({ name, songs }: { name: string; songs: Track[] }) {
+  if (name === "Favourites")
+    return (
+      <div className="cover liked-tile">
+        <Icon name="Favourite" fill />
+      </div>
+    );
+  if (!songs.length)
+    return (
+      <div className="cover">
+        <Icon name="Playlists" />
+      </div>
+    );
+  if (songs.length < 4) return <Cover t={songs[0]} />;
+  return (
+    <div className="mosaic">
+      {songs.slice(0, 4).map((t) => (
+        <Cover key={t.id} t={t} />
+      ))}
+    </div>
+  );
+}
 function Content() {
   const { tab, section, group, rows } = useUI((s) => s.route);
   const tracks = catalog.items;
-  if (!tracks.length)
+  if (!tracks.length && tab !== "Playlists")
     return (
       <div className="empty">
-        <div className="disc">
-          <Icon name="Record" />
+        <div className="sleeve" aria-hidden="true">
+          <span className="record" />
+          <div>
+            <Icon name="Mark" />
+          </div>
         </div>
-        <h2>Add your music</h2>
-        <p>Choose a folder or import songs from Files to listen offline.</p>
-        <ImportButtons />
+        <h2>Bring your music to Loop</h2>
+        <p>Choose music from Files to build your library and listen offline.</p>
+        <div className="import-actions">
+          <ImportButtons />
+        </div>
       </div>
     );
   if (tab === "Library" && !section) return <Home />;
@@ -258,7 +303,11 @@ function Content() {
     const groups = Array.from(field ? groupBy(tracks, field) : collection());
     const grid = section === "Albums";
     return (
-      <div className={grid ? "albums" : "collection"}>
+      <div
+        className={
+          grid ? "albums" : playlists ? "collection playlists" : "collection"
+        }
+      >
         <Rows
           initial={rows}
           count={groups.length}
@@ -271,7 +320,11 @@ function Content() {
                 data-do={"group" + i}
                 onClick={() => push(section || "Playlists", name)}
               >
-                <Cover t={songs.find((t) => t.art) || songs[0]} />
+                {playlists ? (
+                  <PlaylistArt name={name} songs={songs} />
+                ) : (
+                  <Cover t={songs.find((t) => t.art) || songs[0]} />
+                )}
                 <span>
                   {name}
                   <small>{grid ? songs[0].artist : count(songs.length)}</small>
@@ -291,16 +344,33 @@ function Content() {
       : field
         ? tracks.filter((t) => t[field] === group)
         : tracks;
-  const view = custom
-    ? tracksFor(library.lists[group])
-    : ordered(subset, section);
+  const view =
+    section === "Recently Played"
+      ? tracksFor(prefs.history ? library.historyIds : [])
+      : custom
+        ? tracksFor(library.lists[group])
+        : ordered(subset, section);
   return (
     <>
+      {group && (section === "Albums" || playlists) && (
+        <div className="collection-detail">
+          {playlists ? (
+            <PlaylistArt name={group} songs={view} />
+          ) : (
+            <Cover t={view.find((t) => t.art) || view[0]} />
+          )}
+          <div>
+            <h1>{group}</h1>
+            {!playlists && <p>{view[0]?.artist}</p>}
+          </div>
+        </div>
+      )}
       <div className="sortbar">
         <small>{count(view.length)}</small>
-        {!custom && !["Albums", "Recently Added"].includes(section) && (
-          <Order />
-        )}
+        {!custom &&
+          !["Albums", "Recently Added", "Recently Played"].includes(
+            section,
+          ) && <Order />}
       </div>
       {!!view.length && (
         <div className="bar">
@@ -345,34 +415,57 @@ export function Library() {
   const route = useUI((s) => s.route),
     { tab, section, group } = route;
   useLoop((s) => s.library);
+  const title = group || section || tab;
+  const detail = group && (section === "Albums" || tab === "Playlists");
   useLayoutEffect(() => {
     scrollTo(0, route.y);
-    enter($("main"), route.motion);
+    const main = $("main"),
+      header = $("header");
+    header.classList.remove("compact-title");
+    enter(main, route.motion);
+    const heading = main.querySelector("h1");
+    if (!heading || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        header.classList.toggle(
+          "compact-title",
+          entry.boundingClientRect.bottom <= header.offsetHeight + 1,
+        ),
+      { rootMargin: "-" + header.offsetHeight + "px 0px 0px" },
+    );
+    observer.observe(heading);
+    return () => observer.disconnect();
   }, [route]);
+  const add =
+    tab === "Playlists" || (tab === "Library" && !!catalog.items.length);
   return (
     <>
-      {section && (
-        <Action
-          id="back"
-          label="Back"
-          className="inline back"
-          icon="Back"
-          onClick={back}
-        >
-          {group && tab === "Library" ? section : tab}
-        </Action>
+      {createPortal(
+        section ? (
+          <Action
+            id="back"
+            label="Back"
+            className="inline back"
+            icon="Back"
+            onClick={back}
+          />
+        ) : (
+          <strong>
+            <Icon name="Mark" />
+            Loop
+          </strong>
+        ),
+        $("#leading"),
       )}
-      <div className="between title">
-        <h1>{group || section || tab}</h1>
-        {!section &&
-          !!catalog.items.length &&
-          tab !== "Search" &&
+      {createPortal(title, $("#small-title"))}
+      {createPortal(
+        !section &&
+          add &&
           (tab === "Library" ? (
             <Action
               id="addMusic"
               label="Add music"
               icon="Plus"
-              className="circle"
               onClick={() => show("addMusic")}
             />
           ) : (
@@ -380,11 +473,16 @@ export function Library() {
               id="new"
               label="New playlist"
               icon="Plus"
-              className="circle"
-              onClick={createList}
+              onClick={() => requestName((name) => createList(name))}
             />
-          ))}
-      </div>
+          )),
+        $("#trailing"),
+      )}
+      {!detail && (
+        <div className="title">
+          <h1>{title}</h1>
+        </div>
+      )}
       <Content key={JSON.stringify([tab, section, group])} />
     </>
   );

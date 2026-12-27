@@ -22,10 +22,12 @@ To pick up an update, open Loop online and let the new version download. Close a
 
 Swipe up on the mini-player’s cover or title to open **Now Playing**. Drag down from the top or cover to collapse it while music keeps playing. Swipe right to go back one screen in Library, Playlists or Settings. On the cover, sideways swipes control the track instead.
 
+Tap **•••** or **Sleep** in Now Playing to open a menu over the cover. Drag the menu header down or tap outside it to return to the player.
+
 Open the gear to change appearance, EQ, speed, crossfade, artwork swipes, sorting, history and storage. See [Settings](docs/settings.md) for the full list.
 
 - Tap Previous or Next to change tracks. After three seconds, Previous restarts the current song. Hold either button to scan in five-second steps by default. Drag the timeline to preview a time and release to seek.
-- The number beside Queue counts upcoming entries. Repeat cycles through off, all and one. Active controls have a dot beneath the icon.
+- The numbers under **Now Playing** show the current position in the queue and its total length. Repeat cycles through off, all and one. Active controls have a dot beneath the icon.
 
 - Open Songs, an album or a playlist and choose **Play** or **Shuffle**. Tap a track to start from that row.
 - Use **•••** on a song to play it next or add it to the end. In **Now Playing → Queue**, move, remove or clear upcoming entries. Manual queue edits end shuffle and preserve the displayed order.
@@ -45,6 +47,8 @@ Open the gear to change appearance, EQ, speed, crossfade, artwork swipes, sortin
 Tap **+ → Open folder** in Library to add more songs. Download cloud files before going offline. Under **Settings → Storage & backup**, you can keep linked tracks offline, reconnect a saved folder or forget it. Where write access is available, **Save settings in folder** writes a private snapshot to `Loop/settings.json`. [Learn how folder connections work](docs/settings.md#keep-a-folder-available).
 
 ## Find your music
+
+Tap the **Recently Played** heading in Library to browse your listening history. If history is off or empty, the shelf shows **Recently Added**.
 
 In Songs, tap the sort label or direction arrow. Choose title, artist, album, genre, date added or file size. Albums follow disc and track tags. Run **Refresh metadata** once for older imports. Search ignores accents and can combine words from different fields. A playing queue retains its order.
 

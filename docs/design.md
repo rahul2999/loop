@@ -9,10 +9,10 @@ Loop is an offline-first iPhone web app with a light, monochrome interface. This
 | Loop and a Settings gear | Collapse, centred title, More | Loop and a Settings gear |
 | Large Library heading | Square cover | Large Playlists heading and Add |
 | Six compact navigation rows | Title, artist and heart | Favourites pinned first |
-| Recently Played shelf | Seek bar and times | Cover, name, count and More per row |
+| Recently Played shelf | Seek bar and times | Cover, name, count and disclosure arrow |
 | Mini-player above tabs | Five transport controls, then queue and available output controls | Mini-player above tabs |
 
-Library, Playlists and Search are the only tabs, in that order. Each retains its route and scroll position. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
+Library, Playlists and Search are the only tabs, in that order. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
 
 ## Visual system
 
@@ -20,21 +20,21 @@ The app icon uses a graphite infinity mark on a pearl-white field. Keep this sil
 
 | Element | Specification |
 | --- | --- |
-| Canvas and surfaces | White canvas, #F5F5F7 grouped rows, #E5E5EA dividers |
-| Text and controls | #101010 primary, #59595F secondary, black transport button with white glyph |
-| Type | System sans-serif. Page 36/42 bold, section and track 24/30 bold, Loop 20/24 bold, row 17/22 regular, metadata 14/19, tabs 12/16 |
+| Canvas and surfaces | White canvas, #F4F4F6 grouped rows, thin inset dividers |
+| Text and controls | #151516 primary, #686870 secondary, black transport button with white glyph |
+| Type | System sans-serif. Page 34/38 bold, section 22/25 bold, track 24/28 bold, Loop 20/24 bold, row 17/22 regular, metadata 14/19, tabs 11/13 |
 | Rhythm | 4 px base, 20 px page gutters, 12 px item gaps, 32 px between sections |
-| Geometry | 10 px thumbnail corners, 14 px grouped list, 16 px mini-player, 22 px full cover |
-| Icons | Consistent 22–24 px outlines. Filled transport glyphs. Selected tab uses a filled icon and heavier label |
-| Motion | 150 ms press feedback, 240 ms player transition. Remove translation under reduced motion |
+| Geometry | 10 px thumbnail corners, 18–20 px grouped list, 22 px mini-player, 22 px full cover |
+| Icons | Consistent 22–24 px outlines. Filled transport glyphs. Selected tab uses a rounded highlight and heavier label |
+| Motion | 150 ms press feedback, 300 ms player expansion. Remove translation under reduced motion |
 
-Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Support light, dark and system themes. Artwork tinting is optional. A missing cover gets a neutral tile with a music note. Show actual art uncropped in the player.
+Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Support light, dark and system themes. Artwork tinting is optional. A missing cover gets a neutral tile with a vinyl record. Show actual art uncropped in the player.
 
 Respect safe-area insets. Reserve the actual height of both bottom bars in scrolling content. On short screens shrink the cover first, then allow scrolling. Keep controls reachable at 320 px width and 200% text. Centre the player within 480 px on wider displays.
 
 ## Library and import
 
-**First visit.** Show “Your library is empty” and a black **Open folder** button and a secondary **Import files** action. Explain “Loop saves a copy on this device. Keep your originals.” Hide history and the mini-player until they have content. Cancelling the picker leaves the screen unchanged.
+**First visit.** Show a Loop record sleeve and “Bring your music to Loop”. Offer **Open folder** when supported and keep **Import files** available. Explain how to keep music offline before copying a folder. Hide history and the mini-player until they have content. Cancelling the picker leaves the screen unchanged.
 
 **Populated library.** Place one light group of 48 px rows beneath the heading. Each has a leading icon, text and a trailing chevron. Make the whole row tappable.
 
@@ -45,31 +45,33 @@ Respect safe-area insets. Reserve the actual height of both bottom bars in scrol
 5. **Recently Added** orders tracks by import time, newest first.
 6. **Favourites** gives direct access to liked songs.
 
-Below the group, show **Recently Played** as a horizontal shelf of 140 px square covers. Leave part of the next cover visible. Allow two lines for album title and one for artist. Move an album to the front on playback, deduplicate by album ID and open its detail on tap. Hide an empty shelf.
+Below the group, show **Recently Played** as a horizontal shelf of square covers. Keep the song title and artist above the mini-player on standard iPhones. Tap a cover to play or the heading to open the full list. Show **Recently Added** if listening history is disabled or empty.
 
 The [Settings](settings.md) screen groups folder selection, file imports and backups under Storage & backup. During import show completed and total counts, allow cancellation between files and keep completed items. Summarise duplicates, unsupported files and storage errors separately. Offer retry for failed items. Use the filename stem for missing titles and “Unknown artist” for missing artists.
 
 ## Mini-player and Now Playing
 
-The mini-player sits 12 px from each edge above the tabs. Start with a 64 px white surface, thin border, 48 px cover, title over artist, Pause or Play, then Next. Keep transport buttons separate from the cover and text button that opens Now Playing. A paused track stays visible.
+The mini-player sits 15 px from each edge above the tabs. Use a 60 px translucent surface, thin border, 44 px cover, title over artist, Pause or Play, then Next. Keep transport buttons separate from the cover and text button that opens Now Playing. A paused track stays visible.
 
-In the expanded player, place the square cover between 24 px gutters. Align the track title and artist left, with a heart on the right. Toggling it updates Favourites everywhere. Show elapsed and negative remaining time beneath a 4 px seek rail. Use tabular digits. Preview the target while dragging, seek on release and disable seeking until duration is known.
+In the expanded player, place the square cover between 24 px gutters. Show queue position under Now Playing. Align the track title, artist and album left, with a heart on the right. Toggling it updates Favourites everywhere. Show elapsed and negative remaining time beneath a 5 px seek rail with a 44 px touch target. Use tabular digits. Preview the target while dragging, seek on release and disable seeking until duration is known.
 
 | Control, left to right | Behaviour |
 | --- | --- |
 | Shuffle | Keep the current track and shuffle upcoming items. Restore their original order when switched off |
 | Previous | Restart after three seconds. Otherwise return to the previous item or restart the first |
-| Play or Pause | Use a 72 px black circle. Reflect actual audio events and offer retry on failure |
+| Play or Pause | Use a 66–82 px black circle. Reflect actual audio events and offer retry on failure |
 | Next | Advance once. At the end stop unless repeat-all is enabled |
 | Repeat | Cycle off, all and one. Show a 1 for repeat-one. Manual Next still advances |
+
+Song options and the sleep timer appear as short bottom sheets over the player. Keep the underlying player mounted. Drag the sheet heading down, tap outside or use the close button to return.
 
 Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Hide unavailable volume and route controls. Keep Queue accessible when output selection is handled by iOS.
 
 ## Playlists and Search
 
-Place Add beside the Playlists heading. Ask for a nonblank name, then offer a song picker. Show a vertical list with 76 px covers, bold names, secondary song counts and individual action menus. Favourites is automatic. User playlists support rename, reorder, add and remove. Confirm deletion with “Delete playlist? Your songs will stay in Library.”
+Place Add in the Playlists header. Ask for a unique, nonblank name in a small dialog. Show a vertical list with 68 px covers, bold names and secondary song counts. For four or more tracks use a two-by-two cover collage. Favourites is automatic. User playlists support rename, reorder, add and remove. Name the playlist when confirming deletion and explain that songs stay in Library.
 
-Search filters local titles, artists, albums and playlists as the listener types. Group results by type. Clear restores the initial view. For zero results show “No matches” and keep the query editable. Keep the last result reachable above the keyboard.
+Search filters local titles, artists, albums and genres as the listener types. Clear restores the initial view. For zero results show “No matches” and keep the query editable. Keep the last result reachable above the keyboard.
 
 ## Playback and storage architecture
 

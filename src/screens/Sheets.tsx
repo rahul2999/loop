@@ -1,4 +1,5 @@
-import { useLayoutEffect } from "react";
+import { requestName } from "../components/PlaylistPrompt.tsx";
+import { useLayoutEffect, useRef } from "react";
 import { Action, Cover, Details, Icon } from "../components/Shared.tsx";
 import { NowPlaying } from "./NowPlaying.tsx";
 import { ImportButtons } from "./Library.tsx";
@@ -83,17 +84,14 @@ function Playlist() {
     lists = library.lists,
     ids = lists[name];
   function rename() {
-    const next = prompt("Rename playlist", name)?.trim();
-    if (!next || next === name) return;
-    if (next in lists || next === "Favourites") {
-      alert("Choose a different playlist name.");
-      return;
-    }
-    lists[next] = ids;
-    delete lists[name];
-    useUI.setState({ route: { ...route, group: next } });
-    save();
-    render();
+    requestName((next) => {
+      if (next === name) return;
+      lists[next] = ids;
+      delete lists[name];
+      useUI.setState({ route: { ...route, group: next } });
+      save();
+      render();
+    }, name);
   }
   function edit(i: number, action: EditAction) {
     if (action === "remove") ids.splice(i, 1);
@@ -116,7 +114,10 @@ function Playlist() {
           <div key={id} className="between editable">
             <div className="row">
               {t ? (
-                <Details t={t} />
+                <>
+                  <Cover t={t} />
+                  <Details t={t} />
+                </>
               ) : (
                 <span>
                   Unavailable<small>Reconnect folder</small>
@@ -137,15 +138,17 @@ function Playlist() {
         label="Delete playlist"
         className="danger"
         onClick={() => {
-          if (
-            confirm("Delete “" + name + "”? Your music will stay in Library.")
-          ) {
-            delete lists[name];
-            player.close();
-            switchTab("Playlists");
-            save();
-            render();
-          }
+          requestName(
+            () => {
+              delete lists[name];
+              player.close();
+              switchTab("Playlists");
+              save();
+              render();
+            },
+            name,
+            true,
+          );
         }}
       >
         Delete playlist
@@ -155,7 +158,7 @@ function Playlist() {
 }
 let toastTimer: number;
 function toast(text: string) {
-  const box = $("#toast");
+  const box = player.querySelector<HTMLElement>(".player-toast") || $("#toast");
   box.textContent = text;
   box.classList.add("visible");
   clearTimeout(toastTimer);
@@ -167,7 +170,7 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
     t.album,
     t.genre,
     t.number ? "Track " + t.number : "",
-    t.size ? (t.size / 1048576).toFixed(1) + " MB" : "",
+    t.size ? (t.size / 1048576).toFixed(1) + "\u00a0MB" : "",
     catalog.sources.has(t.id) ? "Linked folder" : "Offline copy",
   ]
     .filter(Boolean)
@@ -183,34 +186,39 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
         toast("Added to " + name);
       }
     }
-    player.close();
+    playerBack(true);
   }
   function enqueue(action: "next" | "end") {
     q.edit(action, 0, t);
     queueChanged();
-    player.close();
+    playerBack(true);
     toast(action === "next" ? "Playing next" : "Added to queue");
   }
   const fav = t.liked ? "Remove from Favourites" : "Add to Favourites";
   return (
     <>
-      <Action
-        id="close"
-        label={fromPlayer ? "Back to player" : "Close"}
-        onClick={() => playerBack()}
-      >
-        {fromPlayer ? "‹ Now Playing" : "‹ Close"}
-      </Action>
-      <h2>{t.title}</h2>
-      <p>{details}</p>
+      <div className="song-summary">
+        <Cover t={t} />
+        <div>
+          <h2>{t.title}</h2>
+          <p>{details}</p>
+        </div>
+        <Action
+          icon="Remove"
+          id="closeOptions"
+          label={fromPlayer ? "Back to player" : "Close"}
+          onClick={() => playerBack()}
+        />
+      </div>
       <div className="group">
         <Action
           id="like"
+          icon="Favourite"
           label={fav}
           className="row"
           onClick={() => {
             like(t);
-            player.close();
+            playerBack(true);
           }}
         >
           {fav}
@@ -219,6 +227,7 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
           <>
             <Action
               id="insert"
+              icon="PlayNext"
               label="Play Next"
               className="row"
               onClick={() => enqueue("next")}
@@ -227,6 +236,7 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
             </Action>
             <Action
               id="append"
+              icon="Append"
               label="Add to Queue"
               className="row"
               onClick={() => enqueue("end")}
@@ -237,24 +247,29 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
         )}
       </div>
       <h2>Add to playlist</h2>
-      {Object.keys(library.lists).map((name, i) => (
+      <div className="group">
         <Action
-          id={"list" + i}
-          key={name}
-          label={"Add to " + name}
+          id="create"
+          label="New playlist"
           className="row"
-          onClick={() => add(name)}
+          icon="Plus"
+          onClick={() => requestName((name) => add(createList(name)))}
         >
-          {name}
+          New playlist
         </Action>
-      ))}
-      <Action
-        id="create"
-        label="New playlist"
-        onClick={() => add(createList())}
-      >
-        + New playlist
-      </Action>
+        {Object.keys(library.lists).map((name, i) => (
+          <Action
+            icon="Playlists"
+            id={"list" + i}
+            key={name}
+            label={"Add to " + name}
+            className="row"
+            onClick={() => add(name)}
+          >
+            {name}
+          </Action>
+        ))}
+      </div>
     </>
   );
 }
@@ -279,7 +294,7 @@ function Queue() {
     <>
       <Back />
       <h1>Queue</h1>
-      <div className="row">
+      <div className="row queued">
         <Cover t={t} />
         <Details t={t} />
       </div>
@@ -336,8 +351,15 @@ function Queue() {
 function Timer() {
   return (
     <>
-      <Back />
-      <h1>Sleep timer</h1>
+      <div className="sheet-heading">
+        <h1>Sleep timer</h1>
+        <Action
+          id="open"
+          label="Back to player"
+          icon="Remove"
+          onClick={() => show("playing")}
+        />
+      </div>
       <div className="group">
         {[0, -1, 15, 30, 45, 60].map((m) => {
           const label =
@@ -371,45 +393,96 @@ function Timer() {
     </>
   );
 }
+// Keep Now Playing mounted beneath the menu, including its cover and focus target.
+function PlayerMenu({ track }: { track?: Track }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    enter(dialog, "sheet");
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="quick"
+      data-mode={track ? "options" : "timer"}
+      aria-label={track ? "Song options" : "Sleep timer"}
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        playerBack();
+      }}
+      onClick={(e) => outside(e.currentTarget, e.nativeEvent)}
+    >
+      {track ? <Options t={track} fromPlayer /> : <Timer />}
+    </dialog>
+  );
+}
+
+function outside(dialog: HTMLDialogElement, e: MouseEvent) {
+  if (e.target !== dialog) return;
+  const box = dialog.getBoundingClientRect();
+  if (
+    e.clientY < box.top ||
+    e.clientX < box.left ||
+    e.clientX > box.right ||
+    e.clientY > box.bottom
+  )
+    playerBack();
+}
+
 export function Sheets() {
   const sheet = useUI((s) => s.sheet),
     selected = useUI((s) => s.selected),
     fromPlayer = useUI((s) => s.fromPlayer);
   useLoop((s) => (sheet ? s.playback : 0));
+  const overlay = sheet === "timer" || (sheet === "options" && fromPlayer);
+  const screen = overlay ? "playing" : sheet;
   useLayoutEffect(() => {
-    if (!sheet) return;
+    if (!screen) return;
     const opening = !player.open;
-    player.dataset.mode = sheet;
+    player.dataset.mode = screen;
     if (opening) player.showModal();
     player.scrollTop = 0;
     enter(
       player,
       opening
-        ? sheet === "playing"
+        ? screen === "playing"
           ? "expand"
           : "sheet"
-        : sheet === "playing"
+        : screen === "playing"
           ? "back"
           : "forward",
     );
-  }, [sheet]);
-  switch (sheet) {
+    const click = (e: MouseEvent) => outside(player, e);
+    player.addEventListener("click", click);
+    return () => player.removeEventListener("click", click);
+  }, [screen]);
+  switch (screen) {
     case "playing":
-      return <NowPlaying />;
+      return (
+        <>
+          <NowPlaying />
+          {overlay && <PlayerMenu track={selected} />}
+        </>
+      );
     case "edit":
       return <Playlist />;
     case "queue":
       return <Queue />;
-    case "timer":
-      return <Timer />;
     case "options":
       return selected ? <Options t={selected} fromPlayer={fromPlayer} /> : null;
     case "addMusic":
       return (
         <>
-          <Header />
-          <h1>Add music</h1>
-          <div className="group">
+          <form method="dialog" className="sheet-heading">
+            <h1>Add music</h1>
+            <button className="done" aria-label="Done" type="submit">
+              <Icon name="Remove" />
+            </button>
+          </form>
+          <div className="group import-actions">
             <ImportButtons />
           </div>
         </>

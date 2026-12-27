@@ -84,6 +84,7 @@ export function gestures({
       )
     )
       return;
+    if (document.querySelector("#playlist-prompt[open]")) return;
     if (settings.open) {
       if (!settings.contains(target)) return;
       const root = document.getElementById("return")!.hidden;
@@ -94,19 +95,23 @@ export function gestures({
     }
     if (player.open) {
       if (!player.contains(target)) return;
-      const playing = player.dataset.mode === "playing";
+      const panel = target.closest<HTMLDialogElement>("dialog.quick") || player;
+      const playing = panel.dataset.mode === "playing";
+      const short = ["options", "timer", "addMusic"].includes(
+        panel.dataset.mode || "",
+      );
       return {
-        node: player,
+        node: panel,
         back: playerBack,
         art: playing ? target.closest<HTMLElement>(".hero") : null,
-        dismiss: playing && player.scrollTop <= 0,
+        dismiss: (playing || short) && panel.scrollTop <= 0,
       };
     }
     if (target.closest('#mini [data-do="open"]'))
       return { node: mini, expand: true };
     if (
       !target.closest("footer,dialog,header") &&
-      main.querySelector('[data-do="back"]')
+      document.querySelector('header [data-do="back"]')
     )
       return { node: main, back: libraryBack };
   }
@@ -178,7 +183,8 @@ export function gestures({
     if (!completes(s.kind, distance, e.timeStamp - s.time, s.extent))
       return abort();
     start = null;
-    if (s.kind === "down") return dismiss(player);
+    if (s.kind === "down" && s.node instanceof HTMLDialogElement)
+      return dismiss(s.node, () => playerBack(true));
     if (s.kind === "back") return finishBack(s.node, () => s.back!(true));
     settle(s.node);
     if (s.kind === "skip") skip(-s.sign);

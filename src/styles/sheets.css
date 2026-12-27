@@ -1,0 +1,222 @@
+/* Short actions sit within thumb reach. Longer lists keep the full height. */
+#player:is([data-mode="options"], [data-mode="addMusic"]),
+#player .quick,
+#folder-choice {
+  height: fit-content;
+  top: auto;
+  width: calc(100% - 20px);
+  max-width: 460px;
+  max-height: calc(var(--usable) - 26px);
+  margin: 0 auto max(10px, var(--safe-bottom));
+  padding: 17px 18px 20px;
+  background: var(--surface);
+  border-radius: 30px;
+  box-shadow: 0 16px 60px #0002;
+}
+#player:is([data-mode="options"], [data-mode="addMusic"]) .group,
+#player .quick .group {
+  background: var(--raised);
+}
+#player .group button {
+  display: flex;
+  align-items: center;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+#player .group button > svg:first-child {
+  width: 20px;
+  height: 20px;
+}
+#player .group button span {
+  flex: 1;
+}
+#player .group button + button {
+  border-top: 0.5px solid var(--line);
+}
+#player .group .row:active {
+  background: var(--faint);
+}
+#player .sheet-heading,
+.song-summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 16px 3px;
+}
+.sheet-heading h1 {
+  font-size: 1.375rem;
+}
+.sheet-heading button,
+.song-summary button {
+  border-radius: 50%;
+  background: var(--raised);
+  flex: none;
+}
+#player .sheet-heading svg,
+.song-summary svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+:is(#player, #player .quick)[data-mode="options"] .song-summary h2 {
+  font-size: 1.0625rem;
+  letter-spacing: -0.022em;
+  margin: 0;
+}
+.song-summary p {
+  font-size: 0.8125rem;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.song-summary .cover,
+.queued .cover {
+  width: 58px;
+  border-radius: 12px;
+}
+.song-summary div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+:is(#player, #player .quick)[data-mode="options"] > h2 {
+  font-size: 0.9375rem;
+  margin: 22px 0 10px 8px;
+  letter-spacing: -0.012em;
+  color: var(--muted);
+  font-weight: 550;
+}
+#player[data-mode="queue"] > h1,
+#player[data-mode="edit"] > h1 {
+  margin: 14px 0 22px;
+}
+#player[data-mode="queue"] > button,
+#player .sheet-top [data-do="rename"] {
+  gap: 2px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.queued {
+  background: var(--surface);
+  padding: 11px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.queued + .between {
+  margin: 20px 0 2px;
+}
+.queued + .between h2 {
+  margin: 0;
+}
+[data-do="clear"] {
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.editable {
+  gap: 0;
+  border-bottom: 0.5px solid var(--line);
+}
+.editable svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+.editable .cover {
+  width: 40px;
+}
+.editable .row {
+  font-size: 0.9375rem;
+  gap: 8px;
+}
+.editable [data-do^="remove"] {
+  color: #db3c37;
+}
+#playlist-prompt {
+  padding: 24px 18px 16px;
+  height: fit-content;
+  width: min(90%, 340px);
+  border-radius: 28px;
+  text-align: center;
+  box-shadow: 0 12px 40px #0001;
+}
+.prompt-icon {
+  background: var(--surface);
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  margin: auto;
+}
+#playlist-prompt h2 {
+  font-size: 1.25rem;
+  margin: 16px 0 18px;
+}
+#playlist-prompt input {
+  width: 100%;
+  background: var(--surface);
+  border-radius: 14px;
+  padding-inline: 14px;
+  font-size: 1rem;
+  cursor: text;
+}
+#playlist-prompt .bar {
+  margin: 20px 0 0;
+}
+#playlist-prompt .bar button:first-child {
+  background: var(--surface);
+  color: var(--ink);
+}
+#playlist-prompt .bar button:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+#playlist-prompt .bar button.destructive {
+  color: #fff;
+  background: #cb302b;
+}
+#player .import-actions button {
+  background: var(--raised);
+  color: var(--ink);
+  padding: 0 16px;
+  min-height: 54px;
+  width: 100%;
+  justify-content: start;
+  font-weight: 500;
+  gap: 14px;
+  border-radius: 0;
+}
+#folder-choice {
+  text-align: center;
+}
+#folder-choice h2 {
+  margin: 10px auto;
+}
+#folder-choice strong {
+  font-weight: 500;
+  font-size: 1rem;
+}
+#folder-choice p {
+  margin: 14px auto 22px;
+  max-width: 32ch;
+}
+#folder-choice button {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 25px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+#folder-choice button[value="session"] {
+  background: var(--raised);
+}
+#folder-choice button[value="cancel"] {
+  color: var(--muted);
+  font-weight: 500;
+}
+@media (prefers-reduced-transparency: no-preference) {
+  dialog::backdrop {
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+}
