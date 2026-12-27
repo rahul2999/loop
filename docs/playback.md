@@ -6,7 +6,11 @@ The audio element lives in the HTML shell. React never owns it. The engine in `s
 
 Loop publishes metadata, position and state on confirmed playback and once more after the playhead advances half a second. This helps when provisional metadata gets replaced as playback starts. It also republishes on a return to the app, an audio session becoming active, a route change or the end of a crossfade. Pausing or stopping during a handoff must not restart audio.
 
-During playback, existing time updates let Loop check for missing session state about every 30 seconds of audio. Recovery never toggles play or seeks. The player cannot inspect Dynamic Island visibility. iOS can choose to hide the session even if the browser still reports correct metadata.
+A hidden pause or an audio session returning to inactive can leave the player waiting for a remote Play command. Loop registers the controls again and republishes the paused position for a previously playing session. A cold launch and an explicit Stop leave Now Playing empty.
+
+Loop handles a remote Play immediately on the same audio element. If that request fails with an interruption still in progress, Loop allows one retry when the interruption ends, within five seconds of the request. This also covers the interruption ending just before the failure arrives. A new command to pause, stop, change track or turn off media controls cancels the retry. There is no polling or timer to keep the app awake.
+
+During playback, existing time updates let Loop check for missing session state about every 30 seconds of audio. This periodic metadata check never toggles play or seeks. The player cannot inspect Dynamic Island visibility. iOS can choose to hide the session even if the browser still reports correct metadata.
 
 ## Background work
 

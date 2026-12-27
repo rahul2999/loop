@@ -13,6 +13,7 @@ Follow the [installation steps](../README.md) and import a small test library. T
 | Dynamic Island on compatible hardware | Record whether iOS shows the active session and updates it after a skip |
 | AirPods | Play, pause, next and previous each deliver one command. Check disconnection |
 | Interruptions | Check a call, a ten-minute pause and switching apps. Confirm the UI matches audible state |
+| Other apps taking audio | Play a video with sound in another app, pause it, then use Control Centre Play. Record the selected title, resumed position and last command time in Loop |
 | Airplane mode | Cold launch after installation, seek within an imported file and finish the queue |
 
 If a transition fails, record the last successful event, preserve the queue and offer resume on return. Publish observed limitations with the tested versions.

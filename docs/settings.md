@@ -71,7 +71,8 @@ On supporting browsers Loop requests the playback [audio session](https://develo
 2. Play the first song, lock the screen and check its title, artist, cover and progress. Look for Previous and Next beside Play. Check for the same controls in Control Centre and the expanded Dynamic Island. Try pausing and resuming with AirPods. Use next and previous if supported by your model.
 3. Scrub on the Lock Screen and compare the position in Loop. On a supported iPhone, check the Dynamic Island while another app is open.
 4. Leave the screen locked through a track change. Check the new cover, duration and active audio output. Repeat in airplane mode with Bluetooth enabled and the songs stored offline.
-5. After a call, check that Loop respects the system pause state. Open **Settings → Controls → System playback** to check the registered commands, audio session and last remote action received this session. The browser may handle some commands itself.
+5. While Loop plays in the background, play a video with sound in another app, then pause it. Open Control Centre and check the song title before pressing Play. If Loop is selected, check that the same song resumes at the paused position without opening Loop. Repeat with AirPods.
+6. After a call, check that Loop respects the system pause state. In **Settings → Controls → System playback**, check the last remote command and its local time. This shows when Loop received the command. If Control Centre still shows another app, iOS may send Play there. The browser may also handle some commands itself.
 
 Background execution is managed by iOS. Loop preloads the next song and uses a single playback element at hidden-page track boundaries. Crossfades are skipped while hidden or using AirPlay. Web Audio effects can still affect background playback. If audio stalls, switch off effects and relaunch. Browser tests cannot verify hardware gestures, routing or iOS system surfaces.
 

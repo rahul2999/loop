@@ -9,7 +9,7 @@ interface MediaOptions {
     step: (delta: number) => void;
   };
   interrupt: () => void;
-  recover?: () => void;
+  recover?: (sessionActive: boolean) => void;
   changed?: () => void;
   platform?: Navigator;
   Metadata?: typeof MediaMetadata;
@@ -31,6 +31,7 @@ export function mediaControls({
   let enabled = false,
     active = false,
     lastCommand = "",
+    lastCommandAt = 0,
     published: string | undefined,
     artwork: string | null | undefined,
     lastPosition = -1;
@@ -165,8 +166,7 @@ export function mediaControls({
     previoustrack: () => commands.step(-1),
     nexttrack: () => commands.step(1),
   };
-  function configure(value: boolean) {
-    enabled = !!value;
+  function registerActions() {
     if (!session) return;
     accepted.clear();
     // iOS can give time jumps the Previous/Next slots. Keep only absolute
@@ -177,6 +177,7 @@ export function mediaControls({
       const dispatch = (details: MediaSessionActionDetails) => {
         if (!enabled || !track()) return;
         lastCommand = action;
+        lastCommandAt = Date.now();
         handler(details);
         changed();
       };
@@ -191,23 +192,45 @@ export function mediaControls({
       )
         accepted.add(action);
     }
+  }
+  function configure(value: boolean) {
+    enabled = !!value;
+    registerActions();
     if (!enabled) {
       lastCommand = "";
+      lastCommandAt = 0;
       reset();
     } else if (track() && !element().paused) playing();
     else refresh();
   }
+  // The app may remain hidden from interruption through remote resume. Only
+  // restore a session that has actually played, never a cold launch or Stop.
+  function restoreControls() {
+    if (!session || !enabled || !active || !track()) return;
+    registerActions();
+    metadata(true);
+    sync();
+  }
   audioSession?.addEventListener?.("statechange", () => {
+    if (track()) {
+      if (audioSession.state === "interrupted") {
+        interrupt();
+        sync();
+      } else {
+        // A handoff can end in inactive. Waiting for active would depend on
+        // the very Play command we're trying to make available again.
+        restoreControls();
+        recover(audioSession.state === "active");
+      }
+    }
     changed();
-    if (!track()) return;
-    if (audioSession.state === "interrupted") interrupt();
-    if (audioSession.state === "active") {
-      recover();
-      refresh();
-    } else sync();
   });
   return {
     begin,
+    get interrupted() {
+      return audioSession?.state === "interrupted";
+    },
+    restoreControls,
     reset,
     configure,
     metadata,
@@ -240,6 +263,7 @@ export function mediaControls({
         enabled,
         actions: [...accepted],
         lastCommand,
+        lastCommandAt,
         audioType: audioSession?.type,
         audioState: audioSession?.state,
       };

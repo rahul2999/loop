@@ -147,7 +147,18 @@ function System() {
         <dt>Registered commands</dt>
         <dd id="system-actions">{value}</dd>
         <dt>Last remote command</dt>
-        <dd id="last-action">{labels[status.lastCommand] || "None yet"}</dd>
+        <dd id="last-action">
+          {status.lastCommandAt ? (
+            <>
+              {labels[status.lastCommand]}
+              <small>
+                {new Date(status.lastCommandAt).toLocaleTimeString()}
+              </small>
+            </>
+          ) : (
+            "None yet"
+          )}
+        </dd>
         <dt>Audio session</dt>
         <dd id="session-state">{status.audioState || "System managed"}</dd>
         <dt>Audio output</dt>

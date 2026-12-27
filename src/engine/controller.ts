@@ -39,6 +39,8 @@ export function createPlayer({
   let stagedUrl: string | undefined;
   let loading = false,
     wantPlay = false;
+  let playRequest = 0,
+    retryPlayUntil = 0;
   let systemChanged = () => {};
   const output = audioOutput(
     () => audio,
@@ -52,10 +54,11 @@ export function createPlayer({
     element: () => audio,
     track: () => loaded,
     changed: () => systemChanged(),
-    recover() {
-      if (!audio.paused) mix.wake();
+    recover(sessionActive) {
+      if (sessionActive && !audio.paused) mix.wake();
+      retryRemotePlay();
     },
-    commands: { play: resume, pause, stop, step },
+    commands: { play: () => resume(true), pause, stop, step },
     interrupt() {
       stopTail();
       savePosition();
@@ -63,6 +66,7 @@ export function createPlayer({
   });
   const { sync, metadata } = media;
   const report = () => {
+    cancelPlayRequest();
     media.reset();
     onError(
       "Can’t play this track. Check the file, codec and copy protection, or reconnect its folder.",
@@ -98,7 +102,12 @@ export function createPlayer({
       ["state", "cursor", null],
     ]).catch(() => onError("Could not save playback position."));
   }
+  function cancelPlayRequest() {
+    playRequest++;
+    retryPlayUntil = 0;
+  }
   function pause() {
+    cancelPlayRequest();
     wantPlay = false;
     stopTail();
     audio.pause();
@@ -120,19 +129,59 @@ export function createPlayer({
       onError("Audio effects unavailable. Turn off the effects and try again.");
     }
   }
-  function resume() {
+  // Only retry an explicit remote Play that raced an interruption. A
+  // session becoming available on its own is never a request to play.
+  function retryRemotePlay() {
+    const until = retryPlayUntil;
+    retryPlayUntil = 0;
+    if (
+      until &&
+      Date.now() < until &&
+      prefs.remote &&
+      wantPlay &&
+      audio.paused &&
+      !loading &&
+      loaded === queue.track &&
+      !checkTimer()
+    )
+      resume();
+  }
+  function resume(remote = false) {
     wantPlay = true;
     if (loading || !loaded) return;
+    cancelPlayRequest();
+    const request = playRequest;
+    const interrupted = media.interrupted;
+    const expires = remote ? Date.now() + 5000 : 0;
     media.begin();
-    const token = serial;
     route(audio);
+    // Call play synchronously in the system action handler, even when the
+    // audio session hasn't yet reported that the other app released it.
     audio.play().catch((err) => {
-      if (token !== serial || err.name === "AbortError") return;
+      if (request !== playRequest) return;
       stopTail();
+      if (err.name === "NotAllowedError" || err.name === "AbortError") {
+        const blocked = media.interrupted;
+        if (
+          remote &&
+          prefs.remote &&
+          (interrupted || blocked) &&
+          audio.paused &&
+          Date.now() < expires
+        ) {
+          retryPlayUntil = expires;
+          if (!blocked) retryRemotePlay();
+          return;
+        }
+        // A transient refusal must leave the track and Play button available.
+        media.restoreControls();
+        if (err.name === "AbortError") return;
+        wantPlay = false;
+        onError("Tap Play to continue.");
+        return;
+      }
       wantPlay = false;
-      media.reset();
-      if (err.name === "NotAllowedError") onError("Tap Play to continue.");
-      else report();
+      report();
     });
   }
   function release(el: HTMLAudioElement, revoke = true) {
@@ -262,6 +311,7 @@ export function createPlayer({
     const t = queue.track,
       token = ++serial;
     if (!t) return;
+    cancelPlayRequest();
     stopTail();
     loading = true;
     wantPlay = autoplay;
@@ -314,6 +364,7 @@ export function createPlayer({
   }
   function step(delta: number, ended = false) {
     if (!queue.track) return;
+    cancelPlayRequest();
     stopTail();
     const action = queue.advance(
       delta,
@@ -365,6 +416,8 @@ export function createPlayer({
     });
     el.onplaying = active(() => {
       if (audio.paused || checkTimer() || !loaded || loading) return;
+      retryPlayUntil = 0;
+      mix.wake();
       media.playing();
       onPlay(loaded);
       if (document.hidden || output.status().supported) prepare();
@@ -377,7 +430,8 @@ export function createPlayer({
       stopTail();
       mix.rest();
       savePosition();
-      sync();
+      if (document.hidden && !audio.ended) media.restoreControls();
+      else sync();
       onChange();
     });
     el.onseeked = active(() => {
@@ -483,7 +537,10 @@ export function createPlayer({
         if (!audio.paused) route(audio);
         mix.configure();
       }
-      if (last.remote !== prefs.remote) media.configure(prefs.remote);
+      if (last.remote !== prefs.remote) {
+        if (!prefs.remote) cancelPlayRequest();
+        media.configure(prefs.remote);
+      }
       if (last.remember !== prefs.remember) save();
       last = { ...prefs };
     },
@@ -499,6 +556,7 @@ export function createPlayer({
         return;
       }
       serial++;
+      cancelPlayRequest();
       loaded = null;
       loading = false;
       wantPlay = false;

@@ -2,6 +2,8 @@
 
 ## Preview updates
 
+- Reconnect background playback controls after another app interrupts Loop. Keep the song and paused position available when a remote Play request is blocked. Settings shows the local time of the last remote command.
+
 - Moved Settings to the bottom bar and kept the mini-player available there. Done returns to the previous view.
 - Aligned Clear listening history, Remove imported music and playlist actions with their surrounding rows. Adjusted the playlist Rename button and the queue’s Clear button.
 - Made the bottom controls more translucent. Added directional transitions, animated tab selection and lighter feedback for switches and sheets. Respect reduced motion, reduced transparency and increased contrast.

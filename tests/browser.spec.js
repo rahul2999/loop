@@ -699,3 +699,101 @@ test("Settings actions share row insets and clear the dock on small phones", asy
   for (const selector of ["nav", "#mini"])
     await expect(page.locator(selector)).toHaveCSS("backdrop-filter", "none");
 });
+
+test("remote Play resumes the same source and position without reopening Loop", async ({
+  page,
+}) => {
+  // Use the browser's actual media element and metadata. Simulate only the
+  // platform events and command routing that desktop Chrome cannot drive.
+  await page.addInitScript(() => {
+    const audioSession = Object.assign(new EventTarget(), {
+      state: "active",
+      type: "auto",
+    });
+    Object.defineProperty(navigator, "audioSession", { value: audioSession });
+    const session = navigator.mediaSession;
+    const register = session.setActionHandler.bind(session);
+    const commands = new Map();
+    session.setActionHandler = (action, handler) => {
+      register(action, handler);
+      commands.set(action, handler);
+    };
+    window.remote = {
+      commands,
+      change(state) {
+        audioSession.state = state;
+        audioSession.dispatchEvent(new Event("statechange"));
+      },
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#menu")).toBeEnabled();
+  await page.evaluate(prepareAudio);
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File([window.silentWav], "Handoff.wav", { type: "audio/wav" }),
+    );
+    const input = document.querySelector("#files");
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change"));
+  });
+  await page.locator("[data-do=Songs]").click();
+  await page.locator("[data-do=song0]").click();
+  await page.waitForFunction(
+    () => navigator.mediaSession.playbackState === "playing",
+  );
+  const before = await page.evaluate(async () => {
+    const audio = document.querySelector("audio");
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    audio.currentTime = 1.5;
+    await new Promise((resolve) =>
+      audio.addEventListener("seeked", resolve, { once: true }),
+    );
+    window.remote.change("interrupted");
+    audio.pause();
+    await new Promise((resolve) =>
+      audio.addEventListener("pause", resolve, { once: true }),
+    );
+    window.remote.commands.clear();
+    navigator.mediaSession.metadata = null;
+    navigator.mediaSession.playbackState = "none";
+    window.remote.change("inactive");
+    return {
+      src: audio.src,
+      position: audio.currentTime,
+      paused: audio.paused,
+      state: navigator.mediaSession.playbackState,
+      title: navigator.mediaSession.metadata?.title,
+    };
+  });
+  expect(before).toMatchObject({
+    paused: true,
+    state: "paused",
+    title: "Handoff",
+  });
+  await page.evaluate(() =>
+    window.remote.commands.get("play")({ action: "play" }),
+  );
+  await page.waitForFunction(
+    (pos) =>
+      document.querySelector("audio").currentTime > pos &&
+      navigator.mediaSession.playbackState === "playing",
+    before.position,
+  );
+  expect(await page.evaluate(() => document.hidden)).toBe(true);
+  await expect(page.locator("audio")).toHaveJSProperty("src", before.src);
+  await page.evaluate(() => {
+    window.remote.change("active");
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.locator("#menu").click();
+  await page.locator('[data-section="3"]').click();
+  await expect(page.locator("#last-action")).toContainText("Play");
+  await expect(page.locator("#last-action small")).toHaveText(/\d/);
+});

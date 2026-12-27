@@ -222,3 +222,40 @@ test("AirPlay uses the current element and respects Safari availability and rout
   emit("available");
   assert.equal(changes, 3);
 });
+
+test("an interrupted session can return inactive with working remote controls while still paused", () => {
+  const {
+    controls,
+    handlers,
+    mediaSession,
+    audioSession,
+    state,
+    calls,
+    positions,
+  } = harness();
+  const change = (s) => {
+    audioSession.state = s;
+    audioSession.dispatchEvent(new Event("statechange"));
+  };
+  change("interrupted");
+  state.audio.paused = true;
+  state.audio.currentTime = 27;
+  handlers.clear();
+  mediaSession.metadata = null;
+  mediaSession.playbackState = "none";
+  change("inactive");
+  assert.equal(mediaSession.metadata?.title, "Track 1");
+  assert.equal(mediaSession.playbackState, "paused");
+  assert.equal(positions.at(-1).position, 27);
+  assert.deepEqual(calls, ["interruption"]);
+  for (const action of ["seekforward", "seekbackward"])
+    assert.equal(handlers.get(action), null);
+  handlers.get("play")();
+  assert.deepEqual(calls, ["interruption", "play"]);
+  assert.equal(controls.status.lastCommand, "play");
+  controls.configure(false);
+  change("interrupted");
+  change("inactive");
+  assert.equal(mediaSession.metadata, null);
+  assert.ok([...handlers.values()].every((v) => v === null));
+});
