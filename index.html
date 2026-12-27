@@ -28,7 +28,11 @@
   </form>
 </dialog>
 <dialog id="settings" aria-labelledby="settings-title">
-  <div class="top"><button id="return" hidden></button><button id="done">Done</button></div>
+  <form class="top" method="dialog">
+    <button type="button" id="return" hidden></button>
+    <button type="submit" class="done" id="done">Done</button>
+  </form>
+  <div id="settings-body">
   <h1 id="settings-title">Settings</h1>
   <div class="group" id="sections"></div>
   <div id="pages" hidden></div>
@@ -71,6 +75,7 @@
     <div class="version">Local development</div>
   </section>
   <p id="feedback" role="status"></p>
+  </div>
 </dialog>
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">

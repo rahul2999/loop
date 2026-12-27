@@ -2,6 +2,9 @@
 
 ## Preview updates
 
+- Fixed Done actions and kept Settings controls above the scrolling content.
+- Rebuild older artwork caches from local files, retry failed covers and reuse matching album art. Added support for more MP3, MP4, FLAC, AIFF and WAV picture tags.
+
 - Added offline folder copies, remembered connections and optional settings snapshots on supported browsers.
 - Added inline sorting, album artwork grid, disc and track order, Favourites shortcut and multi-field search.
 - Indexed the library, batched long lists and reduced playback checkpoint writes.

@@ -68,7 +68,8 @@ export function createPlayer({
   }
   function metadata() {
     if (!session || !window.MediaMetadata) return;
-    const t = loaded;
+    const t = loaded,
+      source = t?.coverSource || t;
     try {
       session.metadata =
         prefs.remote && t
@@ -76,7 +77,9 @@ export function createPlayer({
               title: t.title,
               artist: t.artist,
               album: t.album,
-              artwork: t.art ? [{ src: t.art, type: t.picture.type }] : [],
+              artwork: source.art
+                ? [{ src: source.art, type: source.picture.type }]
+                : [],
             })
           : null;
     } catch {}
@@ -347,6 +350,7 @@ export function createPlayer({
     save,
     step,
     sleep,
+    updateMetadata: metadata,
     get audio() {
       return audio;
     },

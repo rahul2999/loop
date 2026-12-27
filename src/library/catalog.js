@@ -37,7 +37,42 @@ export function ordered(items, section) {
 }
 
 // Reuse track objects so a metadata refresh also updates the active queue.
+function albumKey(t) {
+  if (
+    !t.album ||
+    t.album === "Unknown album" ||
+    !t.artist ||
+    t.artist === "Unknown artist"
+  )
+    return null;
+  return JSON.stringify([t.artist, t.album]);
+}
 export class Catalog {
+  nextKey = 1;
+  covers = new Map();
+  albums = new Map();
+  coverFor(track) {
+    const key = albumKey(track);
+    return track.picture ? track : this.albums.get(key)?.values().next().value;
+  }
+  forgetPicture(track) {
+    if (track.art) URL.revokeObjectURL(track.art);
+    const key = albumKey(track),
+      set = this.albums.get(key);
+    if (set) {
+      set.delete(track);
+      if (!set.size) this.albums.delete(key);
+    }
+  }
+  setPicture(track, picture) {
+    track.picture = picture;
+    track.art = picture ? URL.createObjectURL(picture) : null;
+    const key = albumKey(track);
+    if (key && picture) {
+      if (!this.albums.has(key)) this.albums.set(key, new Set());
+      this.albums.get(key).add(track);
+    }
+  }
   items = [];
   index = new Map();
   sources = new Map();
@@ -45,14 +80,21 @@ export class Catalog {
   put(record, file) {
     let track = this.find(record.id);
     if (!track) {
-      track = { id: record.id };
+      track = { id: record.id, coverKey: this.nextKey++ };
+      Object.defineProperty(track, "coverSource", {
+        get: () => this.coverFor(track),
+      });
+      this.covers.set(track.coverKey, track);
       this.items.push(track);
       this.index.set(track.id, track);
     }
-    if (track.art) URL.revokeObjectURL(track.art);
+    this.forgetPicture(track);
     searchText.delete(track);
     Object.assign(track, { picture: null, disc: null, number: null }, record);
-    track.art = track.picture ? URL.createObjectURL(track.picture) : null;
+    this.setPicture(
+      track,
+      track.picture instanceof Blob ? track.picture : null,
+    );
     if (file) this.sources.set(record.id, file);
     else this.sources.delete(record.id);
     return track;
@@ -60,7 +102,8 @@ export class Catalog {
   removeCopies() {
     this.items = this.items.filter((track) => {
       if (this.sources.has(track.id)) return true;
-      if (track.art) URL.revokeObjectURL(track.art);
+      this.forgetPicture(track);
+      this.covers.delete(track.coverKey);
       this.index.delete(track.id);
       return false;
     });

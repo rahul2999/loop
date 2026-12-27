@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { archive, unpack, playbackSnapshot } from "../src/library/backup.js";
+import { artworkVersion } from "../src/library/artwork.js";
 import { defaults } from "../src/settings.js";
 
 const state = {
@@ -45,6 +46,7 @@ test("full library is valid JSON and restores identical file bytes, tags and ref
       ...songs[seen.length - 1],
       size: original.size,
       modified: original.lastModified,
+      artworkVersion,
     });
     assert.deepEqual(await f.arrayBuffer(), await original.arrayBuffer());
     assert.equal(f.lastModified, 120);

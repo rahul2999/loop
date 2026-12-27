@@ -56,7 +56,7 @@ For references without audio, reopen the same root folder to reconnect entries. 
 
 ## What to expect
 
-Loop reads common MP3 ID3v2.3 and v2.4 tags, MP4 and M4A tags, and embedded JPEG or PNG artwork. It accepts MP3, MP4, AAC, M4A, WAV, AIFF, FLAC, Ogg, Opus and more. Files must contain an audio track that the device can decode. Other playable files may appear under their filename. Playback depends on the browser codec. If playback is blocked, tap Play again. For a missing offline launch, reconnect and reload before trying again.
+Loop reads MP3 ID3v2.2–2.4 and MP4-family tags, as well as embedded covers in FLAC and ID3-tagged WAV and AIFF files. [Older imports are checked for missing covers](docs/settings.md#missing-covers). It accepts MP3, MP4, AAC, M4A, WAV, AIFF, FLAC, Ogg, Opus and more. Files must contain an audio track that the device can decode. Other playable files may appear under their filename. Playback depends on the browser codec. If playback is blocked, tap Play again. For a missing offline launch, reconnect and reload before trying again.
 
 Background transitions, remote controls and Dynamic Island presentation need real-device testing. iOS controls the system interface. [Report a result](https://github.com/rahul2999/loop/issues) with your iOS version, launch mode, file format and what happened. Omit private files and song names.
 

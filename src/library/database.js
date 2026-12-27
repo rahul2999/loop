@@ -39,3 +39,28 @@ export function clearImports() {
     tx.onabort = () => reject(tx.error);
   });
 }
+
+// Patch the latest record inside the same transaction. A background repair
+// must never recreate a removed song or replace a more recent import.
+export function saveArtwork(track, picture, version) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("tracks", "readwrite");
+    const store = tx.objectStore("tracks"),
+      request = store.get(track.id);
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error);
+    request.onsuccess = () => {
+      const record = request.result;
+      if (
+        !record ||
+        record.added !== track.added ||
+        record.size !== track.size ||
+        record.modified !== track.modified
+      )
+        return;
+      record.artworkVersion = version;
+      if (picture) record.picture = picture;
+      store.put(record, track.id);
+    };
+  });
+}

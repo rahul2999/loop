@@ -154,7 +154,7 @@ function collection(main, items, grid) {
       '" data-do="group' +
       i +
       '">' +
-      cover(songs[0] || {}) +
+      cover(songs.find((t) => t.art) || songs[0] || {}) +
       "<span>" +
       esc(name) +
       "<small>" +

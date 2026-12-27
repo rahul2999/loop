@@ -1,3 +1,4 @@
+import { connectCovers } from "./ui/covers.js";
 import { storage } from "./ui/storage.js";
 import { backups } from "./ui/backups.js";
 import { prefs } from "./settings.js";
@@ -49,6 +50,7 @@ requestDB.onsuccess = async () => {
       catalog.put({ ...record, liked: favourites.has(record.id) });
     render();
     $("#menu").disabled = false;
+    upgradeArtwork();
     await importer.reconnect();
     await engine.restore(find);
   };
@@ -83,6 +85,7 @@ const engine = createPlayer({
   },
 });
 const q = engine.queue;
+const upgradeArtwork = connectCovers(catalog, engine);
 function paint() {
   draw(engine);
   markCurrent(q.track);
@@ -164,6 +167,13 @@ backups({
     );
   },
 });
+function sheetHeader(extra = "") {
+  return (
+    '<form method="dialog" class="top sheet-top">' +
+    extra +
+    '<button type="submit" class="done">Done</button></form>'
+  );
+}
 let selected;
 function show(mode, html = "") {
   player.dataset.mode = mode;
@@ -315,7 +325,7 @@ document.onclick = (e) => {
     case "addMusic":
       show(
         "addMusic",
-        btn("close", "Close", "Done") +
+        sheetHeader() +
           '<h1>Add music</h1><div class="group">' +
           ($("#browse").hidden
             ? ""
@@ -429,10 +439,8 @@ function editPlaylist() {
   const scroll = player.open ? player.scrollTop : 0;
   show(
     "edit",
-    '<div class="top">' +
-      btn("close", "Done", "Done") +
-      btn("rename", "Rename", "Rename") +
-      "</div><h1>" +
+    sheetHeader(btn("rename", "Rename", "Rename", 'type="button"')) +
+      "<h1>" +
       esc(group) +
       "</h1>" +
       ids

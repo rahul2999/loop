@@ -87,7 +87,7 @@ export function paint(engine) {
   const container = focus?.closest?.("#mini, #player");
   const action = audio.paused ? "Play" : "Pause";
   $("#mini").innerHTML =
-    btn("open", "Now Playing", cover(t) + desc(t), 'class="row"') +
+    btn("open", "Now Playing", cover(t, "mini-art") + desc(t), 'class="row"') +
     btn("toggle", action) +
     btn("next", "Next");
   time();

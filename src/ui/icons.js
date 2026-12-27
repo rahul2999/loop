@@ -65,13 +65,25 @@ const esc = (x) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+export function coverContent(t, cls) {
+  const source = t.coverSource || t;
+  if (!source.art) return icon("Record");
+  const loading = cls ? "eager" : "lazy";
+  return (
+    '<img loading="' +
+    loading +
+    '" decoding="async" width="100" height="100" alt="" src="' +
+    source.art +
+    '">'
+  );
+}
 const cover = (t, cls = "") =>
   '<div class="cover ' +
   cls +
+  '" data-cover="' +
+  (t.coverKey || 0) +
   '">' +
-  (t.art
-    ? '<img loading="lazy" decoding="async" alt="" src="' + t.art + '">'
-    : icon("Record")) +
+  coverContent(t, cls) +
   "</div>";
 const btn = (action, label, html = icon(label), attrs = "") =>
   '<button data-do="' +

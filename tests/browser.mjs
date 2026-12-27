@@ -117,7 +117,20 @@ async function exercise() {
     click('[data-section="5"]');
     if (!$("#full").getClientRects().length)
       throw Error("Backup control hidden");
+    const settings = $("#settings");
+    $("#settings-body").scrollTop = 500;
+    const rect = $("#done").getBoundingClientRect();
+    if (
+      rect.top < 0 ||
+      rect.height < 44 ||
+      document.elementFromPoint(rect.x + 20, rect.y + 20) !== $("#done")
+    )
+      throw Error("Done hit area");
     click("#done");
+    if (settings.open) throw Error("Section Done");
+    click("#menu");
+    click("#done");
+    if (settings.open) throw Error("Settings Done");
     const b = new DataView(new ArrayBuffer(80044));
     b.setUint32(0, 0x52494646);
     b.setUint32(4, 80036, true);
@@ -157,6 +170,9 @@ async function exercise() {
     const { read } = await import("/src/library/database.js");
     const copy = await read("audio", "folder:Music/alpha.wav");
     if (copy?.size !== b.byteLength) throw Error("Saved folder audio");
+    click("[data-do=addMusic]");
+    click("#player .done");
+    if ($("#player").open) throw Error("Add music Done");
     click("[data-do=Albums]");
     if (!$(".albums .album")) throw Error("Album layout");
     click("[data-do=back]");
@@ -186,6 +202,68 @@ async function exercise() {
       () => $("#offline").textContent.includes("ready offline"),
       "Offline setup",
     );
+    $("audio").pause();
+    // Open two fresh app documents on the same database. The first repairs a
+    // legacy missing cover. The second must render the persisted cover again.
+    const { write } = await import("/src/library/database.js");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 4;
+    const png = await new Promise((resolve) => canvas.toBlob(resolve));
+    const header = new TextEncoder().encode("image/png");
+    const size = 1 + header.length + 3 + png.size;
+    const sync = (n) =>
+      new Uint8Array([n >> 21, (n >> 14) & 127, (n >> 7) & 127, n & 127]);
+    const tagged = new File(
+      [
+        "ID3",
+        new Uint8Array([4, 0, 0]),
+        sync(size + 10),
+        "APIC",
+        sync(size),
+        new Uint8Array([0, 0, 0]),
+        header,
+        new Uint8Array([0, 3, 0]),
+        png,
+      ],
+      "art.mp3",
+      { type: "audio/mpeg" },
+    );
+    const old = {
+      id: "old",
+      title: "Art",
+      artist: "Test",
+      album: "Demo",
+      genre: "Other",
+      added: 1,
+      size: tagged.size,
+    };
+    await write([
+      ["tracks", "old", old],
+      ["audio", "old", tagged],
+    ]);
+    for (let pass = 0; pass < 2; pass++) {
+      const frame = document.createElement("iframe");
+      frame.height = "640";
+      frame.src = "/index.html?reopen=" + pass;
+      document.body.prepend(frame);
+      await wait(
+        () => frame.contentDocument?.querySelector("[data-do=Songs]"),
+        "Reopening library",
+      );
+      const doc = frame.contentDocument;
+      doc.querySelector("[data-do=Songs]").click();
+      const row = Array.from(doc.querySelectorAll(".song")).find((el) =>
+        el.textContent.includes("Art"),
+      );
+      await wait(
+        () => row?.querySelector("img")?.naturalWidth === 4,
+        "Restored cover " + pass,
+      );
+      const record = await read("tracks", "old");
+      if (record.picture?.size !== png.size || record.art !== undefined)
+        throw Error("Cover was not saved independently");
+      frame.remove();
+    }
     await fetch("/result", { method: "POST", body: "pass" });
   } catch (e) {
     await fetch("/result", { method: "POST", body: e.stack || String(e) });

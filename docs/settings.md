@@ -46,3 +46,11 @@ In browsers with directory handles, Loop remembers the last connected folder loc
 Tap **+** in Library to add music. Open **Songs** and tap the sort label to choose title, artist, album, genre, date added or file size. Tap the arrow beside it to reverse the order. The same preference applies to artist and genre song lists and Favourites. Search accepts words across several fields and ignores case and accents.
 
 Albums use disc and track numbers when available. Choose **Refresh metadata** to read those tags and file sizes for older imports. Recently Added stays newest first. Saved playlists retain their custom order. Changing a list never reorders a playing queue.
+
+## Missing covers
+
+Loop checks older imports in the background when you reopen the updated app. Keep it open while the first pass finishes. You can continue listening. Loop stores a separate display copy of each supported cover and leaves the original music unchanged.
+
+If a song has no readable picture, Loop can reuse one from another locally available song with the same named album and artist. To rescan manually, open **Settings → Storage & backup → Refresh metadata**. Reconnect session-only files first.
+
+Loop reads embedded pictures up to 16 MiB. It does not fetch image links or use thumbnails generated separately by Files. An image shown in another app may still be unavailable if the file has no supported embedded art.

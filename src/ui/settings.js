@@ -159,7 +159,7 @@ export function settings({ apply, stats, clear, remove, refresh }) {
       $("#return").focus();
       if (i === 5) stats();
     }
-    dialog.scrollTop = 0;
+    $("#settings-body").scrollTop = 0;
   }
   $("#menu").onclick = () => {
     screen(-1);
@@ -171,7 +171,10 @@ export function settings({ apply, stats, clear, remove, refresh }) {
   };
   $("#return").innerHTML = icon("Back") + "Settings";
   $("#return").onclick = () => screen(-1);
-  $("#done").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    $("#settings-body").scrollTop = 0;
+    $("#menu").focus({ preventScroll: true });
+  };
   dialog.oncancel = (e) => {
     if (index >= 0) {
       e.preventDefault();
