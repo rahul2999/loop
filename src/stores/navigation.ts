@@ -18,6 +18,7 @@ type UI = {
   route: Route;
   query: string;
   sheet: Sheet | null;
+  presentation: number;
   selected?: Track;
   fromPlayer: boolean;
   ready: boolean;
@@ -35,6 +36,7 @@ const home = (tab: Tab): Route => ({
 export const useUI = create<UI>(() => ({
   route: home("Library"),
   sheet: null,
+  presentation: 0,
   query: "",
   fromPlayer: false,
   ready: false,
@@ -77,7 +79,15 @@ export function back() {
   if (previous) setState({ route: { ...previous, motion: "back" } });
 }
 export function show(sheet: Sheet, selected?: Track) {
-  setState({ sheet, selected, fromPlayer: getState().sheet === "playing" });
+  // Native close events are queued. A second tap can request the same sheet
+  // while the previous one is already closed but still mounted in React.
+  const current = getState();
+  setState({
+    sheet,
+    selected,
+    fromPlayer: player.open && current.sheet === "playing",
+    presentation: player.open ? current.presentation : current.presentation + 1,
+  });
 }
 export function playerBack(swiped = false) {
   const { sheet, fromPlayer } = getState();

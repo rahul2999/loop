@@ -1,14 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { openPlayer, seedTools } from "./fixtures.js";
 
-test("search, edited metadata and favourites survive offline playback without network requests", async ({
+test("search and favourites work offline and edited metadata stays local", async ({
   page,
   context,
 }) => {
   const { click, tool, choose } = await seedTools(page);
   await expect(page.locator("#offline")).toContainText("ready offline");
   const network = [];
+  // Chrome may request the page icon after the offline cache is ready.
+  const icon = new URL("./icon.png?v=4", page.url()).href;
   page.on("request", (r) => {
+    if (r.method() === "GET" && r.url() === icon) return;
     if (/^https?:/.test(r.url())) network.push(r.url());
   });
   const name = "Étude <img src=cover-check.png>";

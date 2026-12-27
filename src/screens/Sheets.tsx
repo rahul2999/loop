@@ -529,6 +529,7 @@ function outside(dialog: HTMLDialogElement, e: MouseEvent) {
 
 export function Sheets() {
   const sheet = useUI((s) => s.sheet),
+    presentation = useUI((s) => s.presentation),
     selected = useUI((s) => s.selected),
     fromPlayer = useUI((s) => s.fromPlayer);
   useLoop((s) => (sheet ? s.playback : 0));
@@ -563,7 +564,7 @@ export function Sheets() {
     const click = (e: MouseEvent) => outside(player, e);
     player.addEventListener("click", click);
     return () => player.removeEventListener("click", click);
-  }, [screen]);
+  }, [screen, presentation]);
   switch (screen) {
     case "playing":
       return (

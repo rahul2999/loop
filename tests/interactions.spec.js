@@ -204,3 +204,25 @@ test("Reduce Motion skips drag transforms and vertical motion keeps the tool ope
   await expect(tool).toBeHidden();
   await touch.detach();
 });
+
+test("reopening in the same turn as a native dialog close keeps the requested screen", async ({
+  page,
+}) => {
+  const { player, audio } = await openPlayer(page);
+  const src = await audio.getAttribute("src");
+  // The browser queues the close event after the dialog restores focus.
+  // Activate the returned control before that event has had a chance to run.
+  await page.evaluate(() => {
+    const node = document.querySelector("#player");
+    node.close();
+    document.querySelector("#mini .row").click();
+  });
+  await neutral(player, "Now Playing");
+  await page.evaluate(() => {
+    document.querySelector("#player").close();
+    document.querySelector("[data-do=more0]").click();
+  });
+  await neutral(player, "Song options");
+  await expect(page.locator("dialog.quick")).toHaveCount(0);
+  await expect(audio).toHaveAttribute("src", src);
+});

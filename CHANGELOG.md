@@ -2,7 +2,7 @@
 
 ## Preview updates
 
-- Fixed the highlighted collapse button when opening Now Playing. Menus, tools, folder choices and confirmations open with neutral focus. Keyboard navigation and playlist text entry keep visible focus.
+- Fixed the highlighted collapse button when opening Now Playing. Menus, tools, folder choices and confirmations open with neutral focus. Keyboard navigation and playlist text entry keep visible focus. Rapidly reopening Now Playing after a close no longer loses the second tap.
 - Right swipes on sheets with a close button follow the finger through release. Nested tools return one level and cancelled gestures settle back.
 - Restored a stable AirPlay control on iPhone and iPad. A missing or blocked picker shows Control Centre guidance without closing Now Playing.
 - Expanded automated checks for touch gestures, keyboard navigation, simulated AirPlay discovery, playback effects, search, queue recovery, imports, backup validation, accessibility and offline updates. Physical iPhone and receiver checks are still pending.
