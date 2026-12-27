@@ -14,8 +14,32 @@ import { trackMotion, pulse } from "../gestures/motion.ts";
 import { clock, repeatLabel, seek } from "../services/transport.ts";
 import { prefs } from "../settings.ts";
 
+import { visit } from "../components/Panel.tsx";
+import { albumId } from "../library/catalog.ts";
 function Timeline() {
-  const pointer = useRef(-1);
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    at: number;
+    length: number;
+    scale: number;
+  } | null>(null);
+  function scrub(e: React.PointerEvent<HTMLInputElement>) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const offset = e.clientY - d.y;
+    d.scale = offset > 110 ? 0.04 : offset > 46 ? 0.25 : 1;
+    d.at = Math.max(
+      0,
+      Math.min(
+        duration,
+        d.at + ((e.clientX - d.x) / d.length) * duration * d.scale,
+      ),
+    );
+    d.x = e.clientX;
+    setPreview(d.at);
+  }
   const { position, duration } = useClock();
   const [preview, setPreview] = useState<number>();
   const at = preview ?? position;
@@ -43,23 +67,42 @@ function Timeline() {
           );
         }}
         onChange={(e) => {
-          const value = e.target.valueAsNumber;
-          if (e.currentTarget.hasPointerCapture(pointer.current))
-            setPreview(value);
-          else engine.audio.currentTime = value;
+          if (!drag.current) engine.audio.currentTime = e.target.valueAsNumber;
         }}
         onPointerDown={(e) => {
-          pointer.current = e.pointerId;
+          if (!e.isPrimary || e.button !== 0) return;
+          e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
+          const box = e.currentTarget.getBoundingClientRect();
+          drag.current = {
+            id: e.pointerId,
+            x: box.left,
+            y: e.clientY,
+            at: 0,
+            length: box.width,
+            scale: 1,
+          };
+          scrub(e);
         }}
-        onPointerCancel={() => setPreview(undefined)}
+        onPointerMove={scrub}
+        onPointerCancel={() => {
+          drag.current = null;
+          setPreview(undefined);
+        }}
         onPointerUp={(e) => {
-          engine.audio.currentTime = e.currentTarget.valueAsNumber;
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId) return;
+          scrub(e);
+          engine.audio.currentTime = d.at;
+          drag.current = null;
           setPreview(undefined);
         }}
       />
       <div className="between">
         <small id="elapsed">{clock(at)}</small>
+        {drag.current && drag.current.scale < 1 && (
+          <small>Fine · {drag.current.scale * 100}%</small>
+        )}
         <small id="remaining">
           {duration ? "−" + clock(duration - at) : "–:––"}
         </small>
@@ -172,6 +215,7 @@ function tint(image: HTMLImageElement) {
 export function NowPlaying() {
   const t = q.track;
   const last = useRef({ track: t, index: q.index });
+  const [immersive, expand] = useState(false);
   const output = engine.output.status();
   useLayoutEffect(() => {
     if (last.current.track !== t)
@@ -202,7 +246,15 @@ export function NowPlaying() {
         <div className="player-heading">
           <b>Now Playing</b>
           <small>
-            {q.index + 1} of {q.items.length}
+            {engine.range[0] !== undefined
+              ? "A " +
+                clock(engine.range[0]) +
+                (engine.range[1] !== undefined
+                  ? " · B " + clock(engine.range[1])
+                  : " · Set B in options")
+              : q.once
+                ? "Play once"
+                : q.index + 1 + " of " + q.items.length}
           </small>
         </div>
         <Action
@@ -212,13 +264,25 @@ export function NowPlaying() {
           onClick={() => show("options", t)}
         />
       </div>
-      <Cover t={t} kind="hero" onLoad={tint} />
+      <button
+        className={"hero" + (immersive ? " immersive" : "")}
+        aria-label={immersive ? "Show controls" : "Hide controls"}
+        onClick={() => expand(!immersive)}
+      >
+        <Cover t={t} kind="art-face" onLoad={tint} />
+      </button>
       <div className="between">
         <div className="info">
           <span>{t.title}</span>
           <small>
-            {t.artist}
-            {t.album && t.album !== "Unknown album" && " · " + t.album}
+            <button onClick={() => visit("Artists", t.artist)}>
+              {t.artist}
+            </button>
+            {t.album && t.album !== "Unknown album" && (
+              <button onClick={() => visit("Albums", albumId(t))}>
+                {t.album}
+              </button>
+            )}
           </small>
         </div>
         <Action

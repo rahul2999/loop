@@ -1,4 +1,6 @@
 import { prefs } from "../settings.ts";
+import { gainScale } from "../library/discovery.ts";
+import type { Track } from "../types/index.ts";
 const profiles: Record<string, number[]> = {
   Flat: [0, 0, 0],
   "Bass boost": [5, 0, 0],
@@ -15,13 +17,17 @@ export function mixer() {
     pan: StereoPannerNode,
     compressor: DynamicsCompressorNode,
     filters: BiquadFilterNode[];
+  const trims = new Map<HTMLAudioElement, GainNode>();
   const gains = new Map<HTMLAudioElement, AudioParam>();
   // Once an element has a Web Audio source it cannot return to native routing.
   // Keep a direct bus to the destination when all effects are switched off.
   function configure() {
     if (!context) return;
     const ctx = context;
-    const profile = profiles[prefs.eq];
+    const profile =
+      prefs.eq === "Custom"
+        ? [prefs.bass, prefs.mid, prefs.treble]
+        : profiles[prefs.eq];
     for (const node of [bus, ...filters, pan, compressor]) node.disconnect();
     let output: AudioNode = bus;
     filters.forEach((filter, i) => {
@@ -44,9 +50,15 @@ export function mixer() {
   function rest() {
     if (context?.state === "running") context.suspend().catch(() => {});
   }
-  function route(audio: HTMLAudioElement) {
+  function route(audio: HTMLAudioElement, track?: Track) {
     if (!context) {
-      if (!prefs.fade && !prefs.level && !prefs.balance && prefs.eq === "Flat")
+      if (
+        !prefs.replayGain &&
+        !prefs.fade &&
+        !prefs.level &&
+        !prefs.balance &&
+        prefs.eq === "Flat"
+      )
         return;
       const Context = globalThis.AudioContext || window.webkitAudioContext;
       if (!Context) return;
@@ -70,9 +82,22 @@ export function mixer() {
     wake();
     if (!gains.has(audio)) {
       const gain = context.createGain();
-      context.createMediaElementSource(audio).connect(gain).connect(bus);
+      const trim = context.createGain();
+      trims.set(audio, trim);
+      context
+        .createMediaElementSource(audio)
+        .connect(trim)
+        .connect(gain)
+        .connect(bus);
       gains.set(audio, gain.gain);
     }
+    trims
+      .get(audio)!
+      .gain.setTargetAtTime(
+        prefs.replayGain ? gainScale(track) : 1,
+        context.currentTime,
+        0.012,
+      );
   }
   function ramp(
     audio: HTMLAudioElement,

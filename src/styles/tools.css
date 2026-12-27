@@ -1,0 +1,509 @@
+/* Full-height utilities share one iPhone sheet and predictable back target. */
+dialog.tool {
+  background: var(--surface);
+  padding: 0 0 calc(24px + var(--safe-bottom));
+  overscroll-behavior: contain;
+  overflow-x: hidden;
+}
+.tool-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: calc(12px + var(--safe-top)) 20px 15px;
+}
+.tool-top h1 {
+  font-size: 1.4rem;
+  outline: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool-top button {
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.tool-top svg {
+  width: 20px;
+}
+.tool-content {
+  padding: 4px 20px 0;
+  overflow-wrap: anywhere;
+}
+.tool-content h2 {
+  font-size: 1.18rem;
+  margin: 26px 4px 12px;
+}
+.tool-content p {
+  margin: 12px 4px 18px;
+}
+.tool-group,
+.facts,
+.tool-row,
+.tool-input,
+.metric,
+.tool-content > .edit-field {
+  border-radius: 20px;
+  background: var(--raised);
+  overflow: hidden;
+  margin: 0 0 15px;
+}
+.tool-group:empty,
+.facts:empty {
+  display: none;
+}
+.tool-row,
+.choose,
+.wide,
+.edit-field,
+.file-pick,
+.rank,
+.tool-input,
+.tool-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 54px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 15px;
+  font-weight: 520;
+}
+.tool-group .tool-row {
+  margin: 0;
+  border-radius: 0;
+}
+.tool-group > :not(:last-child),
+.facts > div:not(:last-child) {
+  border-bottom: 0.5px solid var(--line);
+}
+.tool-row:active,
+.rank:active,
+.choose:active {
+  background: var(--faint);
+}
+.tool-row span,
+.rank span,
+.choose span {
+  flex: 1;
+  min-width: 0;
+}
+.rank > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-row small {
+  white-space: normal;
+  margin-top: 3px;
+}
+.tool-row svg,
+.choose svg {
+  width: 17px;
+  color: var(--muted);
+}
+.tool-input {
+  font-size: 1rem;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.tool-line {
+  justify-content: space-between;
+  padding: 0;
+  margin: 6px 0 12px;
+}
+.tool-line.sticky {
+  position: sticky;
+  top: calc(70px + var(--safe-top));
+  background: var(--surface);
+  z-index: 1;
+}
+.tool-line button,
+.wide,
+.file-pick {
+  color: var(--accent);
+  font-weight: 580;
+  border-radius: 24px;
+  padding: 0 12px;
+}
+.wide,
+.file-pick {
+  justify-content: center;
+  text-align: center;
+  border-radius: 22px;
+  margin: 12px 0;
+  min-height: 48px;
+  background: var(--faint);
+  padding: 6px 12px;
+}
+.strong {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+.wide.destructive {
+  color: #c42b31;
+}
+.dark .wide.destructive {
+  color: #ff9393;
+}
+.file-pick {
+  position: relative;
+  overflow: hidden;
+  min-width: 88px;
+  width: auto;
+  flex: none;
+  font-size: 0.9375rem;
+}
+.file-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.file-pick:focus-within {
+  outline: 2px solid var(--accent);
+}
+.edit-field {
+  justify-content: space-between;
+  font-size: 1rem;
+}
+.edit-field input,
+.edit-field select,
+.replay-card select {
+  border: 0;
+  margin: 0;
+  background: none;
+  min-width: 0;
+  max-width: 56%;
+  text-align: right;
+  color: var(--muted);
+}
+.edit-field input[type="checkbox"] {
+  min-width: 24px;
+  accent-color: var(--accent);
+}
+.tool-song {
+  margin-bottom: 14px;
+}
+.edit-art,
+.cover.edit-art {
+  width: 88px;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.cover.custom-image {
+  width: 66%;
+  max-width: 270px;
+  border-radius: 22px;
+  margin: 20px auto;
+}
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  font-size: 0.94rem;
+}
+.facts dd {
+  margin: 0;
+  color: var(--muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+  max-width: 63%;
+}
+.metric,
+.replay-card {
+  padding: 20px;
+  font-weight: 530;
+  color: var(--muted);
+}
+.metric strong,
+.replay-card strong {
+  display: block;
+  color: var(--ink);
+  font-size: 2rem;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  margin-bottom: 5px;
+}
+.band {
+  padding: 15px;
+  display: block;
+}
+.band strong {
+  float: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.band input {
+  width: 100%;
+  accent-color: var(--accent);
+  display: block;
+}
+.segments {
+  display: flex;
+  background: var(--faint);
+  padding: 4px;
+  border-radius: 21px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.segments button {
+  font-size: 0.86rem;
+  flex: 1 0 auto;
+  padding: 0 8px;
+  font-weight: 590;
+  border-radius: 18px;
+}
+.segments [aria-pressed="true"] {
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.replay-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  background: linear-gradient(138deg, #252d42, #252631 60%, #625877);
+  color: #fff;
+  padding: 16px 20px 26px;
+  box-shadow: var(--shadow);
+}
+.replay-card::before {
+  content: "";
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  top: -84px;
+  right: -118px;
+  z-index: -1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at center,
+    #ffffff38 0px,
+    transparent 1px,
+    transparent 8px
+  );
+}
+.replay-card strong {
+  margin: 28px 0 3px;
+  font-size: clamp(2.2rem, 10vw, 3rem);
+  color: #fff;
+}
+.replay-card .tool-line {
+  margin: 0;
+  min-height: 44px;
+  font-weight: 630;
+}
+.replay-card select {
+  color: white;
+  padding: 0 6px;
+  border-radius: 15px;
+  background: #ffffff20;
+}
+.replay-card option {
+  color: #1c1c1e;
+}
+.calendar {
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  margin: 0 0 12px;
+}
+.calendar i {
+  background: var(--accent);
+  border-radius: 2px;
+  aspect-ratio: 1;
+}
+.rank > b {
+  color: var(--muted);
+  min-width: 20px;
+}
+.lyrics,
+.tool-content p.lyrics {
+  font-size: 1.6rem;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  font-weight: 670;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.lyrics button {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  opacity: 0.52;
+  text-align: left;
+}
+.lyrics button[aria-current="true"] {
+  opacity: 1;
+  color: var(--accent);
+}
+#folder-preview {
+  white-space: pre-wrap;
+  max-height: 22dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 0.9rem;
+}
+#player .hero {
+  aspect-ratio: 1;
+  display: block;
+}
+#player .hero .art-face {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+#player:has(.immersive) > :not(.hero) {
+  display: none;
+}
+#player:has(.immersive) .hero {
+  margin: auto;
+  width: min(100%, var(--usable));
+  max-width: none;
+}
+#player .info small {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -6px 0 -10px;
+}
+.info small button {
+  min-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.info small button + button::before {
+  content: "·  ";
+  white-space: pre;
+}
+#player .song-extras {
+  margin-top: 14px;
+}
+.undo {
+  position: fixed;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  bottom: var(--dock-space);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px 4px 18px;
+  font-size: 0.9375rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  width: min(90%, 380px);
+}
+#player .undo {
+  bottom: calc(14px + var(--safe-bottom));
+}
+.undo button {
+  font-weight: 700;
+  padding: 0 10px;
+}
+.drag {
+  cursor: grab;
+  touch-action: none;
+  flex: none;
+  color: var(--muted);
+}
+.drop {
+  box-shadow: inset 0 2px var(--accent);
+  background: var(--faint);
+}
+.editable .row {
+  min-width: 0;
+}
+.editable .row > span {
+  min-width: 0;
+}
+@media (max-width: 400px) {
+  .editable .cover {
+    display: none;
+  }
+  .editable button {
+    min-width: 44px;
+  }
+  .editable .row {
+    min-width: 0;
+  }
+}
+.pins,
+.discovery {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -20px 16px;
+  padding: 0 20px;
+}
+.pins button,
+.discovery button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  flex: none;
+  background: var(--surface);
+  border-radius: 18px;
+  font-size: 0.94rem;
+  font-weight: 550;
+}
+.pins button span {
+  max-width: 65vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pins svg,
+.discovery svg {
+  width: 18px;
+}
+.discovery {
+  margin-top: 22px;
+}
+.discovery button {
+  flex: 1 0 auto;
+  flex-direction: column;
+  font-size: 0.8rem;
+  min-height: 78px;
+  justify-content: center;
+  gap: 6px;
+}
+.discovery svg {
+  width: 22px;
+  margin: 0;
+}
+.sortbar {
+  flex-wrap: wrap;
+}
+.album,
+.song,
+.collection .row {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lyrics button {
+    transition:
+      color 0.2s,
+      opacity 0.2s;
+  }
+}

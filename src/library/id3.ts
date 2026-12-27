@@ -1,11 +1,14 @@
 import type { Track, TextField } from "../types/index.ts";
 import { picture, maxPicture } from "./artwork.ts";
 
+import { readComment } from "./discovery.ts";
 const fields = new Map(
   Object.entries({
     TIT2: "title",
     TT2: "title",
     TPE1: "artist",
+    TPE2: "albumArtist",
+    TP2: "albumArtist",
     TP1: "artist",
     TALB: "album",
     TAL: "album",
@@ -92,6 +95,55 @@ export async function id3(file: Blob, track: Track) {
       if (flags & 128 || format & 2) value = unsync(value);
     }
     if (!value.length) continue;
+    if (
+      ["TXXX", "TXX", "USLT", "ULT", "SYLT", "SLT"].includes(key) &&
+      value.length <= 256000
+    ) {
+      const encoding =
+        ["windows-1252", "utf-16", "utf-16be", "utf-8"][value[0]] || "utf-8";
+      const decode = new TextDecoder(encoding);
+      const width = value[0] === 1 || value[0] === 2 ? 2 : 1;
+      const sync = key === "SYLT" || key === "SLT";
+      let at = sync ? 6 : key[0] === "T" ? 1 : 4;
+      function string() {
+        const start = at;
+        while (
+          at < value.length &&
+          (value[at] || (width === 2 && value[at + 1]))
+        )
+          at += width;
+        const text = decode.decode(value.subarray(start, at));
+        at += width;
+        return text;
+      }
+      const description = string();
+      if (sync && value[4] === 2) {
+        const lines = [];
+        while (at < value.length && lines.length < 5000) {
+          const part = string();
+          if (at + 4 > value.length) break;
+          const ms = integer(value, at, 4);
+          at += 4;
+          lines.push(
+            "[" +
+              Math.floor(ms / 60000) +
+              ":" +
+              ((ms % 60000) / 1000).toFixed(3) +
+              "]" +
+              part.trim(),
+          );
+        }
+        if (lines.length) track.lyrics = lines.join("\n");
+      } else if (!sync) {
+        const data = decode
+          .decode(value.subarray(at))
+          .replaceAll("\0", "")
+          .trim();
+        if (key[0] === "T" && /^replaygain_/i.test(description))
+          readComment(track, description, data);
+        else if (key[0] === "U" && !track.lyrics) track.lyrics = data;
+      }
+    }
     const field = fields.get(key);
     if (field && value.length < 65536) {
       const encoding =

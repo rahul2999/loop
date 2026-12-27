@@ -5,7 +5,13 @@ import type {
   Backup,
   Snapshot,
 } from "../types/index.ts";
-import { archive, unpack, playbackSnapshot } from "../library/backup.ts";
+import { read, write } from "../database/index.ts";
+import {
+  signature,
+  archive,
+  unpack,
+  playbackSnapshot,
+} from "../library/backup.ts";
 import { mergeBackup } from "../library/playlist.ts";
 import { change, validate } from "../settings.ts";
 
@@ -23,13 +29,17 @@ export function backups({
   resolve,
   add,
   apply,
+  getExtras,
+  restoreExtras,
   busy,
   notice,
   engine,
 }: Pick<Services, "busy" | "notice" | "engine" | "snapshot"> & {
   items: () => Track[];
+  getExtras: () => NonNullable<Backup["extras"]>;
+  restoreExtras: (value: NonNullable<Backup["extras"]>) => Promise<void>;
   resolve: (t: Track) => File | Promise<File | undefined>;
-  add: (t: Track, f: File) => Promise<boolean>;
+  add: (t: Track, f: File, replace: boolean) => Promise<boolean>;
   apply: (
     merged: ReturnType<typeof mergeBackup> | null,
     recent?: string[],
@@ -44,11 +54,63 @@ export function backups({
       }),
       "Loop-playlists.json",
     );
-  $("#full").onclick = async () => {
-    const tracks = items().slice();
+  const verification = $("#verify-file");
+  $("#verify").onclick = () => verification.click();
+  verification.onchange = async () => {
+    const file = verification.files?.[0];
+    verification.value = "";
+    if (!file) return;
+    const output = $("#backup-status");
+    busy(true);
+    try {
+      const entries: [string, string][] = [];
+      const data = await unpack(file, async (t, _, n, total) => {
+        entries.push([t.id, signature(t)]);
+        output.textContent = "Checking " + n + " of " + total + "…";
+      });
+      if (!data.delta)
+        await write([["state", "baseline", { name: file.name, entries }]]);
+      output.textContent =
+        "Verified " +
+        entries.length +
+        " songs. " +
+        (data.checksum
+          ? ""
+          : "Legacy file, checked structure and sizes only. ") +
+        (data.delta
+          ? "Requires " + data.delta + "."
+          : "Use Back up changes to save updates since this file.");
+    } catch {
+      output.textContent =
+        "Could not verify this backup. Check for missing or damaged data.";
+    } finally {
+      busy(false);
+    }
+  };
+  $("#full").onclick = () => pack(false);
+  $("#incremental").onclick = () => pack(true);
+  async function pack(incremental: boolean) {
+    const baseline = incremental
+      ? await read("state", "baseline").catch(() => undefined)
+      : undefined;
+    if (incremental && !baseline) {
+      $("#backup-status").textContent =
+        "Verify a saved full backup first to establish the starting point.";
+      return;
+    }
+    const prior = new Map(baseline?.entries);
+    const tracks: Track[] = [];
+    const requires: Backup["requires"] = [];
+    for (const t of items()) {
+      if (incremental && prior.get(t.id) === signature(t))
+        requires.push([t.id, t.size, t.modified ?? null]);
+      else tracks.push(t);
+    }
     if (
       !confirm(
-        "Include all " +
+        (incremental
+          ? "Include changes since " + baseline?.name + " and "
+          : "Include all ") +
           tracks.length +
           " songs and their audio in one JSON file? Allow about a third more space than your music. Keep this file private.",
       )
@@ -61,12 +123,19 @@ export function backups({
     $("#save-backup").onclick = null;
     try {
       const name =
-        "Loop-library-" + new Date().toISOString().slice(0, 10) + ".json";
+        (incremental ? "Loop-changes-" : "Loop-library-") +
+        new Date().toISOString().slice(0, 10) +
+        ".json";
       if (window.showSaveFilePicker) {
         const handle = await window.showSaveFilePicker({ suggestedName: name });
         stream = await handle.createWritable();
       }
-      const queue = engine.queue.snapshot(engine.audio.currentTime);
+      const state = snapshot();
+      const queue = engine.queue.snapshot(
+        state.settings.remember ? engine.audio.currentTime : 0,
+      );
+      if (!state.settings.remember && queue.once)
+        queue.once = { ...queue.once, position: 0 };
       const pieces = [];
       let n = 0;
       const source = (t: Track) => {
@@ -75,7 +144,14 @@ export function backups({
         return resolve(t);
       };
       for await (const chunk of archive(
-        { ...snapshot(), queue },
+        {
+          ...state,
+          queue,
+          extras: getExtras(),
+          checksum: "crc32",
+          delta: baseline?.name,
+          requires: incremental ? requires : undefined,
+        },
         tracks,
         source,
       )) {
@@ -108,14 +184,16 @@ export function backups({
     } finally {
       busy(false);
     }
-  };
+  }
   $("#restore").onclick = () => $("#json").click();
   $("#json").onchange = async () => {
     const file = $("#json").files?.[0];
     $("#json").value = "";
     if (!file) return;
     busy(true);
-    let added = 0;
+    let added = 0,
+      replace = false,
+      reason = "";
     try {
       const full = (await file.slice(0, 48).text()).startsWith(
         '{"format":"Loop","version":2,',
@@ -123,21 +201,54 @@ export function backups({
       if (
         full &&
         !confirm(
-          "Import audio, merge playlists, favourites and recent songs, and restore settings? Existing songs with matching IDs are kept.",
+          "Import audio, merge playlists, favourites and activity, and restore preferences and edits? Verify the archive first to check it without importing.",
         )
       )
         return;
       if (!full && file.size > 16000000) throw Error();
       const data: Backup = full
-        ? await unpack(file, async (t, f, n, count) => {
-            notice("Restoring " + n + " of " + count);
-            if (await add(t, f)) added++;
-          })
+        ? await unpack(
+            file,
+            async (t, f, n, count) => {
+              notice("Restoring " + n + " of " + count);
+              if (await add(t, f, replace)) added++;
+            },
+            (data) => {
+              if (data.delta) {
+                const existing = new Map(items().map((t) => [t.id, t]));
+                const unavailable = data.requires?.some(([id, size, time]) => {
+                  const t = existing.get(id);
+                  return !t || size !== t.size || time !== (t.modified ?? null);
+                });
+                if (unavailable) {
+                  reason =
+                    "Restore " +
+                    data.delta +
+                    " first. Some required songs are missing or have changed.";
+                  throw Error(reason);
+                }
+                if (
+                  !confirm(
+                    "Apply changes from " +
+                      data.delta +
+                      "? Matching Loop copies and playlists will be replaced. Other songs and lists stay. Originals stay in Files.",
+                  )
+                ) {
+                  reason = "Restore cancelled.";
+                  throw Error(reason);
+                }
+                replace = true;
+              }
+            },
+          )
         : JSON.parse(await file.text());
+      const names = replace
+        ? new Set(data.playlists.map((p) => p.name))
+        : undefined;
       const merged = mergeBackup(
         data,
         snapshot().playlists.reduce<Lists>((o, p) => {
-          o[p.name] = p.tracks;
+          if (!names?.has(p.name)) o[p.name] = p.tracks;
           return o;
         }, {}),
       );
@@ -151,6 +262,7 @@ export function backups({
         full ||
         (data.settings &&
           confirm("Also restore settings and merge recent songs?"));
+      if (restore && data.extras) await restoreExtras(data.extras);
       if (restore) {
         change(validate(data.settings));
         engine.configure();
@@ -163,6 +275,10 @@ export function backups({
       );
     } catch {
       apply(null);
+      if (reason) {
+        notice(reason);
+        return;
+      }
       notice(
         "Restore stopped. " +
           added +

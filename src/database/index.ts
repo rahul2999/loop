@@ -6,6 +6,8 @@ requestDB.onupgradeneeded = () => {
     requestDB.result.createObjectStore(k);
 };
 interface Records {
+  extras: Omit<import("../types/index.ts").Extras, "stats" | "places">;
+  baseline: { name: string; entries: [string, string][] };
   audio: File;
   directory: FileSystemDirectoryHandle;
   cursor: { id: string; index: number; position: number };
@@ -89,5 +91,41 @@ export function saveArtwork(
       if (picture) record.picture = picture;
       store.put(record, track.id);
     };
+  });
+}
+
+export function removeTracks(ids: string[]) {
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(["tracks", "audio"], "readwrite");
+    for (const id of ids)
+      for (const k of ["tracks", "audio"]) tx.objectStore(k).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+}
+export function records<T>(prefix: string) {
+  return new Promise<T[]>((resolve, reject) => {
+    const r = db
+      .transaction("state")
+      .objectStore("state")
+      .getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+export function logRecords(
+  entries: [string, unknown][],
+  clear: string[] = [],
+  remove: string[] = [],
+) {
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("state", "readwrite"),
+      store = tx.objectStore("state");
+    for (const prefix of clear)
+      store.delete(IDBKeyRange.bound(prefix, prefix + "\uffff"));
+    for (const key of remove) store.delete(key);
+    for (const [key, value] of entries) store.put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
   });
 }

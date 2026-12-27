@@ -8,6 +8,7 @@ export function covers(catalog: Catalog, updated: () => void) {
   const running = new WeakMap<Track, Promise<void>>(),
     retried = new WeakSet<Track>();
   async function repair(track: Track) {
+    if (catalog.edits?.get(track.id)?.image) return;
     const original = track.picture;
     const file =
       catalog.sources.get(track.id) || (await read("audio", track.id));

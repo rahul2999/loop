@@ -1,3 +1,4 @@
+import { hydrate, extras } from "./journal.ts";
 import { storage } from "./storage.ts";
 import { imports } from "./imports.ts";
 import { backups } from "./backups.ts";
@@ -51,10 +52,12 @@ backups({
   notice,
   busy,
   items: () => catalog.items,
+  getExtras: () => extras(catalog),
+  restoreExtras: (x) => hydrate(catalog, x),
   snapshot,
   resolve: (t) => sources.get(t.id) || read("audio", t.id),
-  async add(t, file) {
-    if (find(t.id) && !sources.has(t.id)) return false;
+  async add(t, file, replace) {
+    if (!replace && find(t.id) && !sources.has(t.id)) return false;
     await write([
       ["tracks", t.id, t],
       ["audio", t.id, file],
@@ -73,7 +76,7 @@ backups({
     if (recent && prefs.history)
       library.historyIds = [
         ...new Set([...library.historyIds, ...recent]),
-      ].slice(0, 20);
+      ].slice(0, 500);
     if (queue && !engine.queue.track && engine.queue.restore(queue, find))
       engine.load(false, prefs.remember ? queue.position : 0);
     save();
@@ -96,6 +99,7 @@ requestDB.onerror = () =>
   notice("Local storage unavailable. Try reopening Loop.");
 requestDB.onsuccess = async () => {
   try {
+    await hydrate(catalog);
     const state = await read("state", 0);
     if (state) {
       library.lists = state.lists;

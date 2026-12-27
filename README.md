@@ -18,6 +18,12 @@ Open **Settings → About Loop**. Tap the silver rosette to open the exact sourc
 
 Updates are manual after initial setup. Open **Settings → About Loop → Check for updates**. Choose **Not now** to stay on your version, even after reopening, or **Install update** to save the new release. Use **Restart Loop** when paused, or keep listening and open the new version next time. Your imported music stays in place.
 
+## Explore your library
+
+The **•••** beside **+** in Library opens [Library tools](docs/library.md). Browse the folders you imported, build a mix for a journey with Perfect Length or choose a listening mode. **Loop Replay** shows your listening time and favourites by day, week, month or year. It starts collecting local statistics with this release when listening history is on.
+
+Press and hold a song to see its details, edit its tags and cover or load lyrics from Files. Open a collection’s **•••** menu to pin it, check it for offline use or select multiple songs.
+
 ## Player controls
 
 Swipe up on the mini-player’s cover or title to open **Now Playing**. Drag down from the top or cover to collapse it while music keeps playing. Swipe right to go back one screen in Library, Playlists or Settings. On the cover, sideways swipes control the track instead.
@@ -27,10 +33,12 @@ Tap **•••** or **Sleep** in Now Playing to open a menu over the cover. Dra
 Tap **Settings** on the bottom bar to change appearance, EQ, speed, crossfade, artwork swipes, sorting, history and storage. See [Settings](docs/settings.md) for the full list.
 
 - Tap Previous or Next to change tracks. After three seconds, Previous restarts the current song. Hold either button to scan in five-second steps by default. Drag the timeline to preview a time and release to seek.
+- Drag down while scrubbing for finer control. Tap the cover to hide controls, then tap again to bring them back. Tap the artist or album to browse it.
+- Choose **Play once & return** on a different song to interrupt the queue temporarily. Set A and B from the current song’s menu to repeat part of it.
 - The numbers under **Now Playing** show the current position in the queue and its total length. Repeat cycles through off, all and one. Active controls have a dot beneath the icon.
 
 - Open Songs, an album or a playlist and choose **Play** or **Shuffle**. Tap a track to start from that row.
-- Use **•••** on a song to play it next or add it to the end. In **Now Playing → Queue**, move, remove or clear upcoming entries. Manual queue edits end shuffle and preserve the displayed order.
+- Use **•••** on a song to play it next or add it to the end. In **Now Playing → Queue**, move, remove or clear upcoming entries. Drag a handle or use the arrows. Edits keep shuffle active. Tap **Save as playlist** to keep the queue.
 - Tap **Sleep** in Now Playing to stop after the current song or choose 15, 30, 45 or 60 minutes. Timed stops can be delayed when iOS suspends the page. Closing Loop cancels the timer.
 - Open a custom playlist and tap **Edit playlist** to rename, reorder, remove tracks or delete the list. Library files stay intact.
 - Loop periodically saves your queue and position locally. Reopening loads the last available track paused. Reopen its folder if needed. Unavailable queue entries are skipped.
@@ -58,6 +66,8 @@ In Songs, tap the sort label or direction arrow. Choose title, artist, album, ge
 
 Open **Settings → Storage & backup** and choose **Back up entire library**. Reconnect folders first. Save the JSON in Files when prompted. It includes audio files, embedded tags and artwork, playlists, favourites, enabled listening history, settings and queue. Allow roughly a third more space than your music. Keep this file private.
 
+Use **Verify backup** on the saved file before relying on it. **Back up changes** produces a smaller file to keep alongside that verified full backup. Restore the full file first, then the latest changes made against it.
+
 Use **Restore JSON** to import it on another device. Loop keeps existing songs with matching IDs. For a smaller file choose **Export playlists & settings**, which leaves out audio and the queue. See the [restore guide](docs/settings.md) for details.
 
 For references without audio, reopen the same root folder to reconnect entries. Moving tracks, changing the folder name or using Import files separately changes their identifiers. Keep offline preserves folder IDs. Two folders with the same root name and identical paths share IDs. Imported copies match by filename, size and modification time.
@@ -70,7 +80,7 @@ Loop sends Now Playing details and playback controls to the system. Check **Sett
 
 ## Storage and privacy
 
-The **Import files** action copies files without uploading them or modifying originals. Keep backups. Clearing website data or storage eviction can erase the collection. Import in the Home Screen app because a Safari tab may have separate storage. Loop has no folder monitoring or individual track deletion in this preview.
+The **Import files** action copies files without uploading them or modifying originals. Keep backups. Clearing website data or storage eviction can erase the collection. Import in the Home Screen app because a Safari tab may have separate storage. **Remove from Loop** removes only the selected copies and leaves references available to reconnect. Folder scans start when you open a folder or reconnect it.
 
 GitHub Pages serves the static assets. Browser storage is shared by origin, so other code hosted on the same origin could access it. Use a dedicated HTTPS origin for isolation.
 

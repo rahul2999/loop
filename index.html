@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="src/styles/library.css">
 <link rel="stylesheet" href="src/styles/sheets.css">
 <link rel="stylesheet" href="src/styles/motion.css">
+<link rel="stylesheet" href="src/styles/tools.css">
 <body>
 <header><div id="leading"></div><div id="small-title" aria-hidden="true"></div><div class="actions" id="trailing"></div></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
@@ -22,7 +23,7 @@
 <dialog id="folder-choice" aria-labelledby="folder-title">
   <form method="dialog">
     <h2 id="folder-title">Keep music offline?</h2>
-    <strong id="folder-count"></strong>
+    <strong id="folder-count"></strong><pre id="folder-preview"></pre>
     <p>Keep a copy in Loop to listen after reopening. Your originals stay in Files. Select the folder again to add new songs.</p>
     <button class="pill" value="copy">Keep offline</button>
     <button value="session">This session only</button>
@@ -55,12 +56,15 @@
     <h2>Backup</h2>
     <div class="group">
       <button id="full">Back up entire library</button>
+      <button id="verify">Verify backup</button>
+      <input type="file" id="verify-file" accept=".json,application/json" hidden>
+      <button id="incremental">Back up changes</button>
       <button hidden id="save-backup">Save library JSON</button>
       <button id="export">Export playlists &amp; settings</button>
       <button id="restore">Restore JSON</button>
     </div>
     <p id="backup-status" role="status"></p>
-    <p>Full backups include audio, artwork, tags and the queue. Both exports include favourites, preferences and enabled history. Keep your originals.</p>
+    <p>Verify a full backup before saving changes. Keep both files. Full backups include audio, artwork, tags and the queue. Both exports include favourites, preferences and enabled history. Keep your originals.</p>
     <button id="remove" class="danger">Remove imported music</button>
   </section>
   <section id="about" hidden>

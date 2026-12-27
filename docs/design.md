@@ -69,13 +69,19 @@ Song options and the sleep timer appear as short bottom sheets over the player. 
 
 Keep Previous and Next available to system controls and AirPods. Support absolute timeline scrubbing while keeping relative time jumps in the app. Check the Lock Screen, Control Centre and expanded Dynamic Island after playback changes.
 
+Tap the artwork to switch between the full controls and a cover-only view. Allow the listener to follow artist and album links directly. The timeline becomes more precise as the finger moves down. Replace the queue count with the A–B points or Play Once status while those features are active.
+
 Queue opens a sheet with the current item and Up Next. Support Play Next, Add to End, remove and reorder with accessible move buttons. Queue edits leave saved playlists unchanged. Hide unavailable volume and route controls. Keep Queue accessible when output selection is handled by iOS.
 
 ## Playlists and Search
 
 Place Add in the Playlists header. Ask for a unique, nonblank name in a small dialog. Show a vertical list with 68 px covers, bold names and secondary song counts. For four or more tracks use a two-by-two cover collage. Favourites is automatic. User playlists support rename, reorder, add and remove. Name the playlist when confirming deletion and explain that songs stay in Library.
 
-Search filters local titles, artists, albums and genres as the listener types. Clear restores the initial view. For zero results show “No matches” and keep the query editable. Keep the last result reachable above the keyboard.
+Search filters local titles, artists, albums, playlists and genres as the listener types. Show collection shortcuts above the songs. Clear restores the initial view. For zero results keep the query editable. Keep the last result reachable above the keyboard.
+
+## Library tools
+
+Keep the four bottom tabs. Place pinned collections above the library categories and quick access to Folders, Smart mixes and Replay below the recent shelf. Put secondary tasks in the header menu and collection menus. Long press provides a shortcut to the same options. Keep move buttons alongside drag handles and offer Undo for removals. Use a single modal sheet with a visible close or back button for editing, library checks and insights.
 
 ## Playback and storage architecture
 

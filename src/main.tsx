@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
+import { Panels } from "./components/Panel.tsx";
 import { PlaylistPrompt } from "./components/PlaylistPrompt.tsx";
 import { Library, Tabs } from "./screens/Library.tsx";
 import { Mini } from "./screens/NowPlaying.tsx";
@@ -23,6 +24,7 @@ function App() {
   return (
     <>
       <PlaylistPrompt />
+      <Panels />
       {createPortal(<Tabs />, $("nav"))}
       {createPortal(<Mini />, $("#mini"))}
       {createPortal(<Sheets />, player)}

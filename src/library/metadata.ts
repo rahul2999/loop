@@ -27,6 +27,25 @@ export async function metadata(file: File) {
   } catch (error) {
     if (!(error instanceof Error) || error.name !== "RangeError") throw error;
   }
+  if (/\.mp3$/i.test(file.name)) {
+    const start = tag.startsWith("ID3")
+      ? 10 + header.slice(6, 10).reduce((n, x) => n * 128 + (x & 127), 0)
+      : 0;
+    const b = new Uint8Array(
+      await file.slice(start, start + 1024).arrayBuffer(),
+    );
+    for (let i = 0; i + 3 < b.length; i++) {
+      if (b[i] !== 255 || (b[i + 1] & 230) !== 226) continue;
+      const version = (b[i + 1] >> 3) & 3,
+        index = (b[i + 2] >> 2) & 3;
+      if (version === 1 || index === 3) continue;
+      t.codec = "MP3";
+      t.sampleRate =
+        [44100, 48000, 32000][index] /
+        (version === 3 ? 1 : version === 2 ? 2 : 4);
+      break;
+    }
+  }
   if (t.picture) t.picture = await compact(t.picture);
   return t;
 }
@@ -39,6 +58,8 @@ async function mp4(file: File, t: Track) {
   const fields = {
     "©nam": "title",
     "©ART": "artist",
+    aART: "albumArtist",
+    "©lyr": "lyrics",
     "©alb": "album",
     "©gen": "genre",
     trkn: "number",
@@ -56,7 +77,19 @@ async function mp4(file: File, t: Track) {
       }
       const next = i + (size || end - i);
       if (next < body || next > end) return;
-      if (path === "ilst" && (Object.hasOwn(fields, key) || key === "covr"))
+      if (key === "stsd" && path === "stbl" && next - body >= 44) {
+        const desc = new DataView(
+          await file.slice(body, body + 44).arrayBuffer(),
+        );
+        const kind = String.fromCharCode(...new Uint8Array(desc.buffer, 12, 4));
+        if (["mp4a", "alac", "fLaC", "Opus", "ac-3"].includes(kind)) {
+          t.codec = kind === "mp4a" ? "MPEG-4 Audio" : kind.toUpperCase();
+          t.sampleRate = desc.getUint16(40);
+        }
+      } else if (
+        path === "ilst" &&
+        (Object.hasOwn(fields, key) || key === "covr")
+      )
         await walk(body, next, key);
       else if (
         key === "data" &&
@@ -85,7 +118,10 @@ async function mp4(file: File, t: Track) {
             t[fields[path as keyof typeof fields] as TextField];
       } else if (
         (path === "" && key === "moov") ||
-        (path === "moov" && key === "udta") ||
+        (path === "moov" && (key === "udta" || key === "trak")) ||
+        (path === "trak" && key === "mdia") ||
+        (path === "mdia" && key === "minf") ||
+        (path === "minf" && key === "stbl") ||
         (["moov", "udta"].includes(path) && key === "meta") ||
         (path === "meta" && key === "ilst")
       ) {

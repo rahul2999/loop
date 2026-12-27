@@ -1,3 +1,4 @@
+import { log, record } from "../services/journal.ts";
 import { create } from "zustand";
 import { Catalog } from "../library/catalog.ts";
 import { createPlayer } from "../engine/controller.ts";
@@ -86,6 +87,9 @@ export function time() {
 export const engine = createPlayer({
   audio: document.querySelector("audio")!,
   sources: catalog.sources,
+  onActivity: record,
+  onDiagnostic: log,
+  find: catalog.find,
   onTime: time,
   onChange() {
     update("playback");
@@ -100,12 +104,26 @@ export const engine = createPlayer({
     library.historyIds = [
       t.id,
       ...library.historyIds.filter((id) => id !== t.id),
-    ].slice(0, 20);
+    ].slice(0, 500);
     save();
     update("history");
   },
 });
-engine.onSystemChange = () => update("system");
+engine.queue.recent = () => (prefs.history ? library.historyIds : []);
+engine.queue.smart = () => prefs.smartShuffle;
+engine.onSystemChange = () => {
+  const status = engine.mediaStatus;
+  log(
+    [
+      status.audioState,
+      status.lastCommand || "Session change",
+      engine.audio.paused ? "paused" : "playing",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  update("system");
+};
 export const artwork = covers(catalog, () => {
   update("art");
   engine.updateMetadata();

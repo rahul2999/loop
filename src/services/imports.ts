@@ -8,6 +8,7 @@ import {
 } from "../library/folders.ts";
 import { accept, isAudio } from "../library/formats.ts";
 import { read, write } from "../database/index.ts";
+import { folderChanges } from "../library/discovery.ts";
 import { prefs } from "../settings.ts";
 import { closeSettings } from "../stores/navigation.ts";
 import { $ } from "./dom.ts";
@@ -37,12 +38,41 @@ export function imports({
   $("#cancel-import").onclick = () => {
     stopped = true;
   };
+  function preview(files: Selected[]) {
+    const changes = folderChanges(files, catalog.items);
+    const labels = [
+      ["New", changes.added],
+      ["Changed", changes.changed],
+      ["Missing", changes.missing],
+    ] as const;
+    return labels
+      .map(
+        ([label, paths]) =>
+          label +
+          " · " +
+          paths.length +
+          (paths.length
+            ? "\n" +
+              paths
+                .slice(0, 4)
+                .map((id) => id.slice(7))
+                .join("\n") +
+              (paths.length > 4 ? "\n…" : "")
+            : ""),
+      )
+      .join("\n");
+  }
   function controls() {
     $("#connection").hidden = !handle;
     $("#folder-name").textContent = handle?.name || "";
     $("#keep").hidden = !catalog.sources.size;
   }
-  async function load(files: Selected[], copy: boolean, failures = 0) {
+  async function load(
+    files: Selected[],
+    copy: boolean,
+    failures = 0,
+    rescan = true,
+  ) {
     if (!files.length) {
       notice("No readable music found. Try Import files.");
       return;
@@ -67,6 +97,10 @@ export function imports({
     busy(true);
     $("#cancel-import").hidden = false;
     try {
+      const changes =
+        rescan && files[0]?.id?.startsWith("folder:")
+          ? folderChanges(files, catalog.items)
+          : undefined;
       const result = await ingest(files, {
         catalog,
         copy,
@@ -77,6 +111,11 @@ export function imports({
         progress: (n, total) =>
           notice((copy ? "Saving " : "Opening ") + n + " of " + total),
       });
+      if (changes && !result.stopped) {
+        for (const { id } of files) if (id) catalog.missing.delete(id);
+        if (!failures)
+          for (const id of changes.missing) catalog.missing.add(id);
+      }
       const status = [result.saved + (copy ? " saved offline" : " linked")];
       if (result.skipped) status.push(result.skipped + " already available");
       if (result.failed + failures)
@@ -110,6 +149,7 @@ export function imports({
       (files.length === 1 ? "" : "s") +
       " · " +
       (mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : Math.ceil(mb) + " MB");
+    $("#folder-preview").textContent = preview(files);
     sheet.returnValue = "";
     sheet.onclose = () => {
       const action = sheet.returnValue;
@@ -132,6 +172,13 @@ export function imports({
       }
       notice("Reading " + dir.name + "…");
       const { files, failures } = await scanDirectory(dir);
+      if (
+        interactive &&
+        !confirm(
+          preview(files) + "\nOpen these files? Missing tracks will be kept.",
+        )
+      )
+        return;
       let remembered = true;
       if (remember && files.length) {
         handle = dir;
@@ -196,6 +243,8 @@ export function imports({
     return load(
       [...catalog.sources].map(([id, file]) => ({ id, file })),
       true,
+      0,
+      false,
     );
   };
   $("#sidecar").onclick = async () => {

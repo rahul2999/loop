@@ -6,7 +6,7 @@ export const choices = {
   speed: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
   interval: [5, 10, 15, 30],
   fade: [0, 2, 4, 6, 8, 12],
-  eq: ["Flat", "Bass boost", "Vocal", "Treble boost", "Warm"],
+  eq: ["Flat", "Bass boost", "Vocal", "Treble boost", "Warm", "Custom"],
   balance: [-100, -75, -50, -25, 0, 25, 50, 75, 100],
   previous: ["Restart after 3s", "Always previous"],
 };
@@ -24,6 +24,13 @@ export const defaults = {
   eq: "Flat",
   balance: 0,
   level: false,
+  gapless: false,
+  smartShuffle: true,
+  replayGain: false,
+  diagnostics: false,
+  bass: 0,
+  mid: 0,
+  treble: 0,
   swipe: true,
   remote: true,
   sort: "Title",
@@ -37,6 +44,11 @@ export function validate(data: unknown) {
   const result = { ...defaults };
   for (const [key, value] of Object.entries(defaults)) {
     const v = (data as Record<string, unknown> | null)?.[key];
+    if (["bass", "mid", "treble"].includes(key)) {
+      if (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 12)
+        Object.assign(result, { [key]: v });
+      continue;
+    }
     const list = options[key as Key];
     if (list ? list.some((x) => x === v) : typeof v === typeof value)
       Object.assign(result, { [key]: v });

@@ -825,3 +825,294 @@ test("remote Play resumes the same source and position without reopening Loop", 
   await expect(page.locator("#last-action")).toContainText("Play");
   await expect(page.locator("#last-action small")).toHaveText(/\d/);
 });
+
+async function seedTools(page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#menu")).toBeEnabled();
+  await page.evaluate(prepareAudio);
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    for (const name of ["A.wav", "B.wav", "C.wav"])
+      dt.items.add(new File([window.silentWav], name, { type: "audio/wav" }));
+    const input = document.querySelector("#files");
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change"));
+  });
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("3");
+  return {
+    click: (name) =>
+      page
+        .locator('[data-do="' + name + '"]')
+        .first()
+        .click(),
+    tool: page.locator("dialog.tool"),
+    choose: (name) =>
+      page.locator("dialog.tool").getByRole("button", { name }).first().click(),
+  };
+}
+test("Loop tools edit tags and timed lyrics, pin a collection and check duplicates offline", async ({
+  page,
+  context,
+}) => {
+  const { click, tool, choose } = await seedTools(page);
+  await click("Songs");
+  await click("more0");
+  await page.getByText("Song info & edit").click();
+  await choose(/Edit details/);
+  await tool.locator("input[name=title]").fill("A revised");
+  await tool.locator("input[name=artist]").fill("Test artist");
+  await choose(/Save changes/);
+  await page.getByText("Lyrics", { exact: true }).click();
+  await tool.locator("input[type=file]").setInputFiles({
+    name: "A.lrc",
+    mimeType: "text/plain",
+    buffer: Buffer.from("[00:00.50]Line one\n[00:03.20]Line two"),
+  });
+  await expect(tool.getByText("Line two")).toBeVisible();
+  await choose("Close");
+  await click("closeOptions");
+  await click("back");
+  await click("Artists");
+  await page.getByRole("button", { name: "Test artist 1 song" }).click();
+  await click("collectionMenu");
+  await choose("Pin to Library");
+  await click("Library");
+  await expect(page.locator(".pins")).toContainText("Test artist");
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator(".pins")).toContainText("Test artist");
+  await click("tools");
+  await choose(/Library health/);
+  await expect(tool).toContainText("Exact duplicates · 1");
+  await choose("Back");
+  await choose("Close");
+  await click("Songs");
+  await click("more0");
+  await page.getByText("Lyrics", { exact: true }).click();
+  await choose("Line two");
+  await expect(page.locator("#mini")).toContainText("A revised");
+  await expect
+    .poll(() => page.locator("audio").evaluate((a) => a.currentTime))
+    .toBeGreaterThan(3);
+});
+test("Play Once returns to the saved queue, A–B repeat can be cleared and Replay survives a reload", async ({
+  page,
+}) => {
+  const { click, choose, tool } = await seedTools(page);
+  await click("Songs");
+  await click("song0");
+  const media = page.locator("audio");
+  await expect(media).toHaveJSProperty("paused", false);
+  await click("more2");
+  await page.getByText("Play once & return").click();
+  await expect(page.locator("#mini")).toContainText("C");
+  await expect(media).toHaveJSProperty("paused", false);
+  await expect
+    .poll(() => media.evaluate((a) => a.currentTime))
+    .toBeGreaterThan(0);
+  await page.locator("#mini [data-do=next]").click();
+  await expect(page.locator("#mini")).toContainText("A");
+  await page.locator("#mini [data-do=toggle]").click();
+  await expect(media).toHaveJSProperty("paused", true);
+  await page.locator("#mini .row").click();
+  await expect(page.locator(".player-heading")).toContainText("1 of 3");
+  await media.evaluate((a) => (a.currentTime = 1));
+  await click("options");
+  await page.getByText("Set loop start A").click();
+  await media.evaluate((a) => (a.currentTime = 3));
+  await click("options");
+  await page.getByText(/Set end B/).click();
+  await expect(page.locator(".player-heading")).toContainText(
+    "A 0:01 · B 0:03",
+  );
+  await media.evaluate((a) => (a.currentTime = 4));
+  await expect.poll(() => media.evaluate((a) => a.currentTime)).toBe(1);
+  await click("options");
+  await page.getByText("Clear A–B loop").click();
+  await expect(page.locator(".player-heading")).toContainText("1 of 3");
+  await page.reload();
+  await click("tools");
+  await choose("Loop Replay");
+  await expect(tool.locator(".replay-card")).toContainText("2 songs");
+});
+test("multi-select, offline status, undo and playlist artwork work in nested sheets", async ({
+  page,
+}) => {
+  const { click, tool, choose } = await seedTools(page);
+  page.on("dialog", (d) => d.accept());
+  await click("tools");
+  await choose("Select songs");
+  await choose("Select all");
+  await choose("Actions · 3");
+  await choose("New playlist");
+  const prompt = page.locator("#playlist-prompt");
+  await prompt.getByRole("textbox").fill("Walking");
+  await prompt.getByRole("button", { name: "Create" }).click();
+  await click("Playlists");
+  await click("group1");
+  await click("collectionMenu");
+  await choose("Check offline availability");
+  await expect(tool).toContainText("Available offline");
+  await expect(tool).toContainText("3 / 3");
+  await choose("Back");
+  await choose("Playlist artwork");
+  await choose("Generate minimalist cover");
+  await choose("Save artwork");
+  await expect(page.locator(".collection-detail img")).toHaveAttribute(
+    "src",
+    /^data:image\/jpeg/,
+  );
+  await click("collectionMenu");
+  await choose("Select songs");
+  await tool.locator(".choose").first().click();
+  await choose("Actions · 1");
+  await choose("Remove from Loop");
+  await expect(page.locator(".sortbar")).toContainText("2 songs");
+  await page.locator(".undo button").click();
+  await expect(page.locator(".sortbar")).toContainText("3 songs");
+});
+test("verified backups include audio, changes omit unchanged files and the base restores", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined }),
+  );
+  const { click } = await seedTools(page);
+  page.on("dialog", (d) => d.accept());
+  await click("Settings");
+  await page.locator('[data-section="5"]').click();
+  await page.locator("#incremental").click();
+  await expect(page.locator("#backup-status")).toContainText(
+    "Verify a saved full backup",
+  );
+  const pack = async (button) => {
+    await page.locator(button).click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("#save-backup").click(),
+    ]);
+    const path = await download.path();
+    await page.locator("#verify-file").setInputFiles(path);
+    return path;
+  };
+  const full = await pack("#full");
+  await expect(page.locator("#backup-status")).toContainText(
+    "Verified 3 songs",
+  );
+  const delta = await pack("#incremental");
+  await expect(page.locator("#backup-status")).toContainText(
+    "Verified 0 songs",
+  );
+  await page.locator("#remove").click();
+  await expect(page.locator("#notice")).toContainText(
+    "Imported copies removed",
+  );
+  await click("Settings");
+  await page.locator('[data-section="5"]').click();
+  await page.locator("#json").setInputFiles(delta);
+  await expect(page.locator("#notice")).toContainText(
+    "required songs are missing",
+  );
+  await page.locator("#json").setInputFiles(full);
+  await expect(page.locator("#notice")).toContainText("3 imported");
+  await page.locator("#json").setInputFiles(delta);
+  await expect(page.locator("#notice")).toContainText("0 imported");
+  await page.reload();
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("3");
+});
+test("saved EQ, listening modes, an opt-in session log and Perfect Length work offline", async ({
+  page,
+  context,
+}) => {
+  const { click, tool, choose } = await seedTools(page);
+  await click("Settings");
+  await page.locator('[data-section="2"]').click();
+  await page.getByText("Custom equaliser", { exact: true }).click();
+  await tool.getByRole("slider").first().press("ArrowRight");
+  await tool.getByPlaceholder("Preset name").fill("Test EQ");
+  await choose("Save preset");
+  await choose("Reset to flat");
+  await choose("Test EQ");
+  await expect(tool).toContainText("+1 dB");
+  await choose("Close");
+  await page.locator("#return").click();
+  await page.locator('[data-section="3"]').click();
+  await page.getByText("View local log").click();
+  const enabled = tool.getByRole("checkbox");
+  await expect(enabled).not.toBeChecked();
+  await enabled.check();
+  await choose("Close");
+  await click("Library");
+  await click("tools");
+  await choose("Listening modes");
+  await choose(/Travel/);
+  await expect(tool.getByLabel("Offline copies only")).toBeChecked();
+  await choose("Apply Travel");
+  await expect(page.locator("audio")).toHaveJSProperty("paused", false);
+  await page.locator("#mini [data-do=toggle]").click();
+  await click("Settings");
+  await page.locator('[data-section="3"]').click();
+  await page.getByText("View local log").click();
+  await expect(tool).toContainText("Started");
+  await enabled.uncheck();
+  await expect(tool.locator("dd")).toHaveCount(0);
+  await choose("Close");
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("3");
+  await click("tools");
+  await choose("Perfect Length");
+  await tool.getByRole("spinbutton").fill("1");
+  await choose("Create mix");
+  await expect(tool).toContainText("0:15");
+  await choose("Play mix");
+  await expect(page.locator("audio")).toHaveJSProperty("paused", false);
+  await click("Settings");
+  await page.locator('[data-section="2"]').click();
+  await page.getByText("Custom equaliser", { exact: true }).click();
+  await expect(tool.getByText("Test EQ")).toBeVisible();
+});
+
+test("folder rescan reports moved tracks and can reassign favourites without deleting the old copy", async ({
+  page,
+}) => {
+  const { click, choose, tool } = await seedTools(page);
+  const scan = async (name) => {
+    await page.evaluate((name) => {
+      const dt = new DataTransfer(),
+        file = new File([window.silentWav], name, { type: "audio/wav" });
+      Object.defineProperty(file, "webkitRelativePath", {
+        value: "Collection/Folder/" + name,
+      });
+      dt.items.add(file);
+      const input = document.querySelector("#folder");
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change"));
+    }, name);
+    await expect(page.locator("#folder-preview")).toContainText("New · 1");
+  };
+  await scan("Before.wav");
+  await page.getByText("Keep offline", { exact: true }).click();
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("4");
+  await click("tools");
+  await choose(/Folders/);
+  await page.getByRole("button", { name: /Collection 1 song/ }).click();
+  await click("more0");
+  await click("like");
+  await click("Library");
+  await scan("After.wav");
+  await expect(page.locator("#folder-preview")).toContainText("Missing · 1");
+  await page.getByText("Keep offline", { exact: true }).click();
+  await expect(page.locator("[data-do=Songs] small")).toHaveText("5");
+  await click("tools");
+  await choose(/Library health/);
+  await choose(/Before.wav/);
+  page.on("dialog", (d) => d.accept());
+  await tool.locator(".choose").filter({ hasText: "After" }).click();
+  await expect(tool).toBeHidden();
+  await expect(page.locator("[data-do=Favourites] small")).toHaveText("1");
+  await page.reload();
+  await click("Favourites");
+  await expect(page.locator("[data-do=song0]")).toContainText("After");
+});

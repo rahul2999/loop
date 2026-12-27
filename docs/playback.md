@@ -19,6 +19,14 @@ During playback, existing time updates let Loop check for missing session state 
 - A small position record is written every 30 seconds of progress and on pause, seek, interruption or hiding the page if the position changed. A forced termination can lose the latest interval. Disabling Remember position disables these checkpoints.
 - Indexed lists and song or collection views with more than 200 results render the visible rows and a small buffer. Letter jumps use virtual row positions, including pairs of albums. Keyboard users can focus **Use paged list** to switch back to incremental batches.
 
+## Transitions, recovery and history
+
+A Play Once request saves the original queue, shuffle order, collection and position. Returning restores that snapshot. On cold launch the controller loads paused. If the selected song is unavailable it tries the interrupted queue, then the next available entry and finally the first available song. A–B playback checks the existing media time updates. Its timing depends on the browser.
+
+Gapless transitions are optional. A prepared foreground decoder can take over at a track boundary. Crossfade takes priority if enabled. Hidden pages and wireless routes keep the active element. Test transitions with the actual device and files before relying on them.
+
+Replay measures positive media-time deltas, adjusts for playback speed and ignores seeks and long jumps. The player reports starts, skips, checkpoints and completions without a polling timer. The journal stores one record per local day and song, plus per-track and collection bookmarks when enabled. The tests below count controller checkpoints. Journal writes for statistics and bookmarks are additional.
+
 ## Reproducible checks
 
 `npm test` includes a deterministic hidden-playback test in `tests/power.test.ts`. It dispatches 2,400 time updates at quarter-second intervals on a simulated 15-minute local file. It measures ten minutes after startup without a track change, seek, active effect or interruption.

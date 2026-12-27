@@ -1,10 +1,10 @@
 # Roadmap
 
-The first build is ready for device testing. See the [Loop specification](design.md).
+The web app is ready for another round of iPhone testing. See the [Loop specification](design.md).
 
 ## 1. Prove playback on iPhone
 
-Follow the [installation steps](../README.md) and import a small test library. Test three short, distinct, rights-cleared recordings. Run each case in Safari and from the Home Screen. Record device model, OS version, build, mode, expected result and actual result. All cases are currently untested.
+Follow the [installation steps](../README.md) and import a small test library. Test three short, distinct, rights-cleared recordings. Run each case in Safari and from the Home Screen. Record device model, OS version, build, mode, expected result and actual result. The current release has automated Chromium coverage. These physical device cases still need verification.
 
 | Test | What to observe |
 | --- | --- |
@@ -18,10 +18,10 @@ Follow the [installation steps](../README.md) and import a small test library. T
 
 If a transition fails, record the last successful event, preserve the queue and offer resume on return. Publish observed limitations with the tested versions.
 
-## 2. Build the Loop interface
+## 2. Exercise the library and player
 
-Implement the library, mini-player and expanded player first. Add playlist editing, favourites and search. Check the design at narrow widths, large type and with VoiceOver.
+Use a copy of a small library. Check the [library tools](library.md) with large text and VoiceOver. Move a file in Files, select its folder again and reconnect the missing entry. Check that edits, pins, lyrics, custom covers and collection resume positions survive an offline restart. Compare transitions with effects disabled, gapless enabled and a crossfade enabled. Check a temporary Play Once request while shuffling.
 
-## 3. Prepare a public build
+## 3. Validate storage and updates
 
-Exercise interrupted imports, storage exhaustion, offline restarts and upgrades. Check that only app assets cross the network. Document installation, backup, removal and tested file formats before announcing a release.
+Exercise interrupted imports, storage exhaustion, offline restarts and upgrades. Check that only app assets cross the network. Verify a full backup, add a song and export changes. Restore both on another device and compare the tracks, queue, edits, settings and Replay totals.

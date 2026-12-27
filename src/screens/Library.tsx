@@ -28,6 +28,20 @@ import { ordered, groupBy, search } from "../library/catalog.ts";
 import type { Track, TextField } from "../types/index.ts";
 import { $ } from "../services/dom.ts";
 
+import { albumId, groupName } from "../library/catalog.ts";
+import { smart, pathOf } from "../library/discovery.ts";
+import { collectionKey } from "../library/preferences.ts";
+import { hold } from "../components/Panel.tsx";
+import { daily } from "../services/journal.ts";
+import {
+  explore,
+  Discover,
+  Pins,
+  Folders,
+  SmartLists,
+  Matches,
+} from "./Explore.tsx";
+import { collectionMenu, playlistImage } from "./CollectionTools.tsx";
 const fields: Record<string, TextField | undefined> = {
   Albums: "album",
   Artists: "artist",
@@ -122,7 +136,7 @@ function Recent() {
         </button>
       </h2>
       <div className="shelf">
-        {items.map((t, i) => (
+        {items.slice(0, 20).map((t, i) => (
           <button
             key={t.id}
             data-do={"recent" + i}
@@ -141,11 +155,14 @@ function Home() {
   const tracks = catalog.items;
   return (
     <>
+      <Pins />
       <div className="group categories">
         {categories.map((name) => {
           const field = fields[name];
           const total = field
-            ? new Set(tracks.map((t) => t[field])).size
+            ? new Set(
+                tracks.map((t) => (field === "album" ? albumId(t) : t[field])),
+              ).size
             : name === "Songs"
               ? tracks.length
               : name === "Favourites"
@@ -168,6 +185,7 @@ function Home() {
         })}
       </div>
       <Recent />
+      <Discover />
     </>
   );
 }
@@ -216,9 +234,11 @@ function Order() {
 function Songs({
   tracks,
   alphabetical = true,
+  context,
 }: {
   tracks: Track[];
   alphabetical?: boolean;
+  context?: string;
 }) {
   const field = alphabetical ? alphabeticalFields[prefs.sort] : undefined;
   const stops = useMemo(
@@ -239,7 +259,8 @@ function Songs({
               className="row"
               data-do={"song" + i}
               aria-current={current === t || undefined}
-              onClick={() => engine.start(tracks, i)}
+              {...hold(() => show("options", t))}
+              onClick={() => engine.start(tracks, i, false, context)}
             >
               <Cover t={t} />
               <Details t={t} />
@@ -269,17 +290,18 @@ function Search() {
         <Icon name="Search" />
         <input
           type="search"
-          placeholder="Songs, artists, albums or genres"
+          placeholder="Songs, artists, albums, playlists or genres"
           aria-label="Search songs"
           value={input}
           onChange={(e) => useUI.setState({ query: e.target.value })}
         />
       </label>
+      <Matches query={query} />
       <div id="results">
         {results.length ? (
           <Songs tracks={results} />
         ) : (
-          <p>No matches. Try another title or artist.</p>
+          <p>No matching songs. Try another title or artist.</p>
         )}
       </div>
     </>
@@ -292,6 +314,8 @@ function PlaylistArt({ name, songs }: { name: string; songs: Track[] }) {
         <Icon name="Favourite" fill />
       </div>
     );
+  const custom = playlistImage(name);
+  if (custom) return custom;
   if (!songs.length)
     return (
       <div className="cover">
@@ -310,6 +334,7 @@ function PlaylistArt({ name, songs }: { name: string; songs: Track[] }) {
 function Content() {
   const { tab, section, group, rows } = useUI((s) => s.route);
   const tracks = catalog.items;
+  useLoop((s) => (section === "Smart" ? s.history : 0));
   if (!tracks.length && tab !== "Playlists")
     return (
       <div className="empty">
@@ -327,11 +352,16 @@ function Content() {
       </div>
     );
   if (tab === "Library" && !section) return <Home />;
-  if (tab === "Search") return <Search />;
-  const playlists = tab === "Playlists",
+  if (tab === "Search" && !section) return <Search />;
+  if (!group && section === "Smart") return <SmartLists />;
+  if (!group && section === "Folders") return <Folders folder="" />;
+  const playlists =
+      section === "Playlists" || (!section && tab === "Playlists"),
     field = fields[section];
   if (!group && (playlists || field)) {
-    const groups = Array.from(field ? groupBy(tracks, field) : collection());
+    const groups = Array.from(
+      field ? groupBy(tracks, field, section === "Albums") : collection(),
+    );
     const grid = section === "Albums";
     return (
       <div
@@ -342,7 +372,11 @@ function Content() {
         <Rows
           initial={rows}
           layout={playlists ? undefined : grid ? "albums" : "groups"}
-          stops={field ? letterStops(groups, ([name]) => name) : undefined}
+          stops={
+            field
+              ? letterStops(groups, ([name]) => groupName(section, name))
+              : undefined
+          }
           count={groups.length}
           row={(i) => {
             const [name, songs] = groups[i];
@@ -351,6 +385,13 @@ function Content() {
                 key={name}
                 className={grid ? "album" : "row"}
                 data-do={"group" + i}
+                {...hold(() =>
+                  collectionMenu(
+                    section || "Playlists",
+                    name,
+                    grid ? ordered(songs, "Albums") : songs,
+                  ),
+                )}
                 onClick={() => push(section || "Playlists", name)}
               >
                 {playlists ? (
@@ -359,8 +400,12 @@ function Content() {
                   <Cover t={songs.find((t) => t.art) || songs[0]} />
                 )}
                 <span>
-                  {name}
-                  <small>{grid ? songs[0].artist : count(songs.length)}</small>
+                  {groupName(section, name)}
+                  <small>
+                    {grid
+                      ? songs[0].albumArtist || songs[0].artist
+                      : count(songs.length)}
+                  </small>
                 </span>
                 {!grid && <Icon name="Right" />}
               </button>
@@ -375,19 +420,27 @@ function Content() {
     (playlists && group === "Favourites") || section === "Favourites"
       ? tracks.filter((t) => t.liked)
       : field
-        ? tracks.filter((t) => t[field] === group)
-        : tracks;
+        ? tracks.filter(
+            (t) => (field === "album" ? albumId(t) : t[field]) === group,
+          )
+        : section === "Folders"
+          ? tracks.filter((t) => pathOf(t).startsWith(group + "/"))
+          : tracks;
   const sortable =
     !custom &&
-    !["Albums", "Recently Added", "Recently Played"].includes(section);
+    !["Albums", "Recently Added", "Recently Played", "Smart"].includes(section);
   const view =
-    section === "Recently Played"
-      ? tracksFor(prefs.history ? library.historyIds : [])
-      : custom
-        ? tracksFor(library.lists[group])
-        : ordered(subset, section);
+    section === "Smart"
+      ? smart(group, tracks, daily.values())
+      : section === "Recently Played"
+        ? tracksFor(prefs.history ? library.historyIds : [])
+        : custom
+          ? tracksFor(library.lists[group] || [])
+          : ordered(subset, section);
+  const context = group ? collectionKey(section, group) : undefined;
   return (
     <>
+      {section === "Folders" && <Folders folder={group} />}
       {group && (section === "Albums" || playlists) && (
         <div className="collection-detail">
           {playlists ? (
@@ -396,14 +449,20 @@ function Content() {
             <Cover t={view.find((t) => t.art) || view[0]} />
           )}
           <div>
-            <h1>{group}</h1>
-            {!playlists && <p>{view[0]?.artist}</p>}
+            <h1>{groupName(section, group)}</h1>
+            {!playlists && <p>{view[0]?.albumArtist || view[0]?.artist}</p>}
           </div>
         </div>
       )}
       <div className="sortbar">
         <small>{count(view.length)}</small>
         {sortable && <Order />}
+        <Action
+          id="collectionMenu"
+          label="Collection options"
+          icon="More"
+          onClick={() => collectionMenu(section, group, view)}
+        />
       </div>
       {!!view.length && (
         <div className="bar">
@@ -411,7 +470,7 @@ function Content() {
             id="all"
             icon="Play"
             label="Play all"
-            onClick={() => engine.start(view, 0)}
+            onClick={() => engine.start(view, 0, false, context)}
           >
             Play
           </Action>
@@ -419,7 +478,7 @@ function Content() {
             id="random"
             icon="Shuffle"
             label="Shuffle all"
-            onClick={() => engine.start(view, 0, true)}
+            onClick={() => engine.start(view, 0, true, context)}
           >
             Shuffle
           </Action>
@@ -437,9 +496,15 @@ function Content() {
         </Action>
       )}
       {view.length ? (
-        <Songs tracks={view} alphabetical={sortable} />
+        <Songs tracks={view} alphabetical={sortable} context={context} />
       ) : (
-        <p>Use the heart or song options to add tracks.</p>
+        <p>
+          {section === "Smart"
+            ? "No songs match yet. This mix updates as you listen."
+            : section === "Folders"
+              ? "Open this folder again to reconnect its songs."
+              : "Use the heart or song options to add tracks."}
+        </p>
       )}
     </>
   );
@@ -448,8 +513,12 @@ export function Library() {
   const route = useUI((s) => s.route),
     { tab, section, group } = route;
   useLoop((s) => s.library);
-  const title = group || section || tab;
-  const detail = group && (section === "Albums" || tab === "Playlists");
+  const title = group
+    ? groupName(section, group)
+    : section === "Smart"
+      ? "Smart playlists"
+      : section || tab;
+  const detail = group && (section === "Albums" || section === "Playlists");
   useLayoutEffect(() => {
     scrollTo(0, route.y);
     const main = $("main"),
@@ -495,12 +564,20 @@ export function Library() {
         !section &&
           add &&
           (tab === "Library" ? (
-            <Action
-              id="addMusic"
-              label="Add music"
-              icon="Plus"
-              onClick={() => show("addMusic")}
-            />
+            <>
+              <Action
+                id="tools"
+                label="Library tools"
+                icon="More"
+                onClick={explore}
+              />
+              <Action
+                id="addMusic"
+                label="Add music"
+                icon="Plus"
+                onClick={() => show("addMusic")}
+              />
+            </>
           ) : (
             <Action
               id="new"

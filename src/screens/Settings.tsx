@@ -1,3 +1,4 @@
+import { clearHistory, clearPlaces, diagnostics } from "../services/journal.ts";
 import { useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type Glyph } from "../components/Shared.tsx";
@@ -21,6 +22,9 @@ import {
 import { files } from "../services/bootstrap.ts";
 import { $ } from "../services/dom.ts";
 
+import { panel, RowButton } from "../components/Panel.tsx";
+import { Equaliser, Diagnostics, ListeningModes } from "./Listening.tsx";
+import { StorageBreakdown, LibraryHealth } from "./CollectionTools.tsx";
 const sections: [string, Glyph, [Key, string][], string?][] = [
   [
     "Appearance",
@@ -39,9 +43,11 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
       ["remember", "Remember position"],
       ["speed", "Speed"],
       ["preload", "Preload next track"],
+      ["smartShuffle", "Intelligent shuffle"],
+      ["gapless", "Gapless transitions"],
       ["fade", "Crossfade"],
     ],
-    "Preloading reduces gaps. Exact timing and overlapping playback depend on your device.",
+    "Gapless transitions use a second decoder in the foreground. Crossfade takes priority. Timing depends on your device.",
   ],
   [
     "Sound",
@@ -49,6 +55,7 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
     [
       ["eq", "Equaliser"],
       ["level", "Level loud sounds"],
+      ["replayGain", "ReplayGain"],
       ["balance", "Balance"],
     ],
     "Levelling uses dynamic compression. Effects and crossfade use Web Audio and may affect background playback.",
@@ -61,6 +68,7 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
       ["previous", "Previous button"],
       ["interval", "In-app seek interval"],
       ["remote", "Media controls"],
+      ["diagnostics", "Local diagnostic log"],
     ],
     "Hold Previous or Next in Loop to seek. Media controls share track details with iOS and request Previous and Next on the Lock Screen and AirPods.",
   ],
@@ -73,7 +81,7 @@ const sections: [string, Glyph, [Key, string][], string?][] = [
       ["duplicates", "Skip matching files"],
       ["history", "Listening history"],
     ],
-    "Matching files have the same name, size and modification time. History keeps your 20 most recent songs.",
+    "Matching files have the same name, size and modification time. History powers Replay and smart playlists. Turn it off to pause tracking.",
   ],
   ["Storage & backup", "Folder", []],
   ["About Loop", "Mark", []],
@@ -90,6 +98,11 @@ function apply(data: Partial<typeof defaults>) {
   if (!change(data))
     $("#feedback").textContent =
       "Preferences apply for this session only. Storage is unavailable.";
+  if (data.remember === false)
+    void clearPlaces().catch(() => {
+      $("#feedback").textContent = "Could not clear saved positions.";
+    });
+  if (!prefs.diagnostics) diagnostics.length = 0;
   engine.configure();
   render();
   update("playback");
@@ -97,7 +110,8 @@ function apply(data: Partial<typeof defaults>) {
 function Row({ item: [key, label] }: { item: [Key, string] }) {
   const list = options[key];
   const disabled =
-    (!canMix() && ["fade", "eq", "level", "balance"].includes(key)) ||
+    (!canMix() &&
+      ["fade", "eq", "level", "balance", "replayGain"].includes(key)) ||
     (key === "remote" && !navigator.mediaSession);
   return (
     <label>
@@ -208,8 +222,15 @@ $("#reset").onclick = () => {
   }
 };
 $("#history").onclick = () => {
-  if (confirm("Clear Recently Played on this device?")) {
+  if (
+    confirm(
+      "Clear Recently Played and all Loop Replay statistics on this device?",
+    )
+  ) {
     library.historyIds = [];
+    void clearHistory().catch(() => {
+      $("#feedback").textContent = "Could not clear Replay.";
+    });
     save();
     update("history");
     $("#feedback").textContent = "Listening history cleared.";
@@ -301,7 +322,38 @@ export function Settings() {
             </div>
           )}
           {description && <p>{description}</p>}
-          {page === 3 && <System />}
+          {page === 1 && (
+            <RowButton
+              onClick={() => panel("Listening modes", <ListeningModes />)}
+            >
+              Listening modes
+            </RowButton>
+          )}
+          {page === 2 && canMix() && (
+            <RowButton onClick={() => panel("Custom equaliser", <Equaliser />)}>
+              Custom equaliser
+            </RowButton>
+          )}
+          {page === 3 && (
+            <>
+              <System />
+              <RowButton onClick={() => panel("Diagnostics", <Diagnostics />)}>
+                View local log
+              </RowButton>
+            </>
+          )}
+          {page === 5 && (
+            <div className="tool-group">
+              <RowButton
+                onClick={() => panel("Library health", <LibraryHealth />)}
+              >
+                Library health
+              </RowButton>
+              <RowButton onClick={() => panel("Storage", <StorageBreakdown />)}>
+                Storage breakdown
+              </RowButton>
+            </div>
+          )}
         </>,
         $("#pages"),
       )}

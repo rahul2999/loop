@@ -2,6 +2,12 @@
 
 ## Preview updates
 
+- Added [Library tools](docs/library.md) for folder browsing, pinning, multi-select, local tag and artwork edits, playlist covers, duplicate checks, missing references and offline storage.
+- Added Play Once, A–B repeat, intelligent shuffle, queue saving and reordering, song and collection resume, precision scrubbing, cover-only mode and local timed lyrics.
+- Added five configurable listening modes, Perfect Length mixes, smart playlists, Time Capsule and private Loop Replay statistics.
+- Added custom EQ presets, ReplayGain, optional foreground gapless transitions and a local playback diagnostics log. Physical iPhone audio routing and interruption recovery still need device testing.
+- Added audio checksums, backup verification and incremental exports. Full archives include the new library data. Existing backups and offline copies remain readable.
+
 - Fixed the unwanted highlight on Appearance when opening Settings or returning to the list. Removed Done from Settings. Tap your previous tab or swipe right from the list to return.
 
 - Reconnect background playback controls after another app interrupts Loop. Keep the song and paused position available when a remote Play request is blocked. Settings shows the local time of the last remote command.

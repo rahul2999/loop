@@ -1,5 +1,5 @@
 import { requestName } from "../components/PlaylistPrompt.tsx";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Action, Cover, Details, Icon } from "../components/Shared.tsx";
 import { NowPlaying } from "./NowPlaying.tsx";
 import { ImportButtons } from "./Library.tsx";
@@ -26,6 +26,11 @@ import { enter } from "../gestures/motion.ts";
 import { $ } from "../services/dom.ts";
 import type { Track } from "../types/index.ts";
 
+import { panel, undo, DragHandle } from "../components/Panel.tsx";
+import { renameExtras } from "../services/collection.ts";
+import { info, savePlaylist, resumeSong } from "./CollectionTools.tsx";
+import { Lyrics } from "./Lyrics.tsx";
+import { clock } from "../services/transport.ts";
 function Header({ rename }: { rename?: () => void }) {
   return (
     <form method="dialog" className="top sheet-top">
@@ -78,6 +83,7 @@ function Edit({
   );
 }
 function Playlist() {
+  const [limit, more] = useState(80);
   useLoop((s) => s.library);
   const route = useUI((s) => s.route);
   const name = route.group,
@@ -88,14 +94,23 @@ function Playlist() {
       if (next === name) return;
       lists[next] = ids;
       delete lists[name];
+      renameExtras(name, next);
       useUI.setState({ route: { ...route, group: next } });
       save();
       render();
     }, name);
   }
   function edit(i: number, action: EditAction) {
-    if (action === "remove") ids.splice(i, 1);
-    else {
+    if (action === "remove") {
+      const [id] = ids.splice(i, 1);
+      undo("Removed from playlist", () => {
+        if (!ids.includes(id)) {
+          ids.splice(i, 0, id);
+          save();
+          render();
+        }
+      });
+    } else {
       const n = i + (action === "up" ? -1 : 1);
       if (n < 0 || n >= ids.length) return;
       [ids[n], ids[i]] = [ids[i], ids[n]];
@@ -108,10 +123,18 @@ function Playlist() {
     <>
       <Header rename={rename} />
       <h1>{name}</h1>
-      {ids.map((id, i) => {
+      {ids.slice(0, limit).map((id, i) => {
         const t = catalog.find(id);
         return (
-          <div key={id} className="between editable">
+          <div key={id} className="between editable" data-move={i}>
+            <DragHandle
+              index={i}
+              move={(a, b) => {
+                ids.splice(b, 0, ...ids.splice(a, 1));
+                save();
+                render();
+              }}
+            />
             <div className="row">
               {t ? (
                 <>
@@ -133,6 +156,11 @@ function Playlist() {
           </div>
         );
       })}
+      {ids.length > limit && (
+        <button className="wide" onClick={() => more(limit + 100)}>
+          Show more · {ids.length - limit}
+        </button>
+      )}
       <Action
         id="deletePlaylist"
         label="Delete playlist"
@@ -141,6 +169,7 @@ function Playlist() {
           requestName(
             () => {
               delete lists[name];
+              renameExtras(name);
               player.close();
               switchTab("Playlists");
               save();
@@ -246,6 +275,50 @@ function Options({ t, fromPlayer }: { t: Track; fromPlayer: boolean }) {
           </>
         )}
       </div>
+      <div className="group song-extras">
+        <button className="row" onClick={() => info(t)}>
+          <Icon name="Edit" />
+          Song info & edit
+        </button>
+        <button
+          className="row"
+          onClick={() =>
+            panel("Lyrics", <Lyrics track={t} follow={fromPlayer} />)
+          }
+        >
+          <Icon name="Songs" />
+          Lyrics
+        </button>
+        {q.track && q.track !== t && (
+          <button
+            className="row"
+            onClick={() => {
+              engine.playOnce(t);
+              playerBack(true);
+            }}
+          >
+            <Icon name="Play" />
+            Play once & return
+          </button>
+        )}
+        {resumeSong(t)}
+        {q.track === t && (
+          <button
+            className="row"
+            onClick={() => {
+              engine.mark();
+              playerBack(true);
+            }}
+          >
+            <Icon name="Repeat" />
+            {engine.range[0] === undefined
+              ? "Set loop start A"
+              : engine.range[1] === undefined
+                ? "Set end B · A at " + clock(engine.range[0])
+                : "Clear A–B loop"}
+          </button>
+        )}
+      </div>
       <h2>Add to playlist</h2>
       <div className="group">
         <Action
@@ -286,14 +359,46 @@ function Back() {
     </Action>
   );
 }
+function changeQueue(action: EditAction | "clear", index = -1) {
+  const old = q.items.slice(),
+    original = q.original?.slice() || null,
+    current = q.items[q.index];
+  q.edit(action, index);
+  queueChanged();
+  if (action === "clear" || action === "remove") {
+    const after = q.items.slice();
+    undo(action === "clear" ? "Queue cleared" : "Song removed", () => {
+      if (
+        q.items[q.index] !== current ||
+        after.length !== q.items.length ||
+        after.some((e, i) => e !== q.items[i])
+      )
+        return;
+      q.items = old;
+      q.original = original;
+      queueChanged();
+    });
+  }
+}
 function Queue() {
+  const [limit, more] = useState(80);
   const t = q.track;
   if (!t) return null;
   const start = q.index + 1;
   return (
     <>
       <Back />
-      <h1>Queue</h1>
+      <div className="tool-line">
+        <h1>Queue</h1>
+        <button onClick={() => savePlaylist(q.items.map((e) => e.track))}>
+          Save as playlist
+        </button>
+      </div>
+      {q.once && (
+        <button className="wide" onClick={() => engine.step(1)}>
+          Return to previous queue
+        </button>
+      )}
       <div className="row queued">
         <Cover t={t} />
         <Details t={t} />
@@ -305,8 +410,7 @@ function Queue() {
             id="clear"
             label="Clear upcoming songs"
             onClick={() => {
-              q.edit("clear");
-              queueChanged();
+              changeQueue("clear");
             }}
           >
             Clear
@@ -316,10 +420,17 @@ function Queue() {
       {start >= q.items.length && (
         <p>Choose Play Next or Add to Queue from a song’s menu.</p>
       )}
-      {q.items.slice(start).map(({ track }, offset) => {
+      {q.items.slice(start, start + limit).map(({ track }, offset) => {
         const i = start + offset;
         return (
-          <div key={i} className="between editable">
+          <div key={i} className="between editable" data-move={i}>
+            <DragHandle
+              index={i}
+              move={(a, b) => {
+                q.move(a, b);
+                queueChanged();
+              }}
+            />
             <Action
               id={"jump" + i}
               label={"Play " + track.title}
@@ -338,13 +449,17 @@ function Queue() {
               first={!offset}
               last={i === q.items.length - 1}
               edit={(action) => {
-                q.edit(action, i);
-                queueChanged();
+                changeQueue(action, i);
               }}
             />
           </div>
         );
       })}
+      {q.items.length - start > limit && (
+        <button className="wide" onClick={() => more(limit + 100)}>
+          Show more · {q.items.length - start - limit}
+        </button>
+      )}
     </>
   );
 }

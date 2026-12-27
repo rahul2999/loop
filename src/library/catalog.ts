@@ -1,7 +1,7 @@
-import type { Track, TextField } from "../types/index.ts";
+import type { Track, TextField, Annotation } from "../types/index.ts";
 import { compare, byName, albumOrder } from "../settings.ts";
 
-const normalise = (text: string) =>
+export const normalise = (text: string) =>
   text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const searchText = new WeakMap<Track, string>();
 export function matches(track: Track, query: string[]) {
@@ -9,7 +9,13 @@ export function matches(track: Track, query: string[]) {
     searchText.set(
       track,
       normalise(
-        [track.title, track.artist, track.album, track.genre].join(" "),
+        [
+          track.title,
+          track.artist,
+          track.album,
+          track.albumArtist,
+          track.genre,
+        ].join(" "),
       ),
     );
   return query.every((word) => searchText.get(track)!.includes(word));
@@ -18,14 +24,18 @@ export function search(items: Track[], query: string) {
   const words = normalise(query.trim()).split(/\s+/);
   return query.trim() ? items.filter((t) => matches(t, words)) : items;
 }
-export function groupBy(items: Track[], key: TextField) {
+export function groupBy(items: Track[], key: TextField, albums = false) {
   const result = new Map<string, Track[]>();
   for (const t of items) {
-    const name = t[key];
+    const name = albums ? albumId(t) : t[key];
     if (!result.has(name)) result.set(name, []);
     result.get(name)!.push(t);
   }
-  return new Map([...result].sort(([a], [b]) => byName(a, b)));
+  return new Map(
+    [...result].sort(
+      ([a, x], [b, y]) => byName(x[0][key], y[0][key]) || byName(a, b),
+    ),
+  );
 }
 export function ordered(items: Track[], section?: string) {
   const sorter: (a: Track, b: Track) => number =
@@ -38,6 +48,10 @@ export function ordered(items: Track[], section?: string) {
 }
 
 // Reuse track objects so a metadata refresh also updates the active queue.
+export const albumId = (t: Track) =>
+  JSON.stringify([t.album, t.albumArtist || t.artist]);
+export const groupName = (section: string, key: string) =>
+  section === "Albums" && key ? (JSON.parse(key)[0] as string) : key;
 function albumKey(t: Track) {
   if (
     !t.album ||
@@ -46,9 +60,11 @@ function albumKey(t: Track) {
     t.artist === "Unknown artist"
   )
     return null;
-  return JSON.stringify([t.artist, t.album]);
+  return albumId(t);
 }
 export class Catalog {
+  missing = new Set<string>();
+  edits = new Map<string, Annotation>();
   nextKey = 1;
   covers = new Map<number, Track>();
   albums = new Map<string | null, Set<Track>>();
@@ -79,6 +95,16 @@ export class Catalog {
   sources = new Map<string, File>();
   find = (id: string) => this.index.get(id);
   put(record: Track, file?: File | null) {
+    const annotation = this.edits.get(record.id);
+    if (annotation) {
+      const { image, ...values } = annotation;
+      record = { ...record, ...values };
+      if (image)
+        record.picture = new Blob(
+          [Uint8Array.from(atob(image.split(",")[1]), (c) => c.charCodeAt(0))],
+          { type: "image/jpeg" },
+        );
+    }
     let track = this.find(record.id);
     if (!track) {
       track = { ...record, coverKey: this.nextKey++ };
@@ -91,7 +117,25 @@ export class Catalog {
     }
     this.forgetPicture(track);
     searchText.delete(track);
-    Object.assign(track, { picture: null, disc: null, number: null }, record);
+    Object.assign(
+      track,
+      {
+        picture: null,
+        disc: null,
+        number: null,
+        albumArtist: undefined,
+        lyrics: undefined,
+        gain: undefined,
+        peak: undefined,
+        codec: undefined,
+        bitDepth: undefined,
+        sampleRate: undefined,
+        bitrate: undefined,
+        duration: undefined,
+      },
+      record,
+      { coverKey: track.coverKey },
+    );
     this.setPicture(
       track,
       track.picture instanceof Blob ? track.picture : null,
@@ -100,12 +144,14 @@ export class Catalog {
     else this.sources.delete(record.id);
     return track;
   }
-  removeCopies() {
+  removeCopies(ids?: Set<string>) {
     this.items = this.items.filter((track) => {
-      if (this.sources.has(track.id)) return true;
+      if (ids ? !ids.has(track.id) : this.sources.has(track.id)) return true;
+      this.sources.delete(track.id);
       this.forgetPicture(track);
       this.covers.delete(track.coverKey!);
       this.index.delete(track.id);
+      this.missing.delete(track.id);
       return false;
     });
   }

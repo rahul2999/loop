@@ -22,6 +22,8 @@ export function storage({
       "remove",
       "restore",
       "full",
+      "verify",
+      "incremental",
       "export",
       "keep",
       "rescan",
