@@ -1,3 +1,5 @@
+import { gestures } from "./ui/gestures.js";
+import { enter, dismiss, pulse, trackMotion } from "./ui/motion.js";
 import { connectCovers } from "./ui/covers.js";
 import { storage } from "./ui/storage.js";
 import { backups } from "./ui/backups.js";
@@ -56,16 +58,52 @@ requestDB.onsuccess = async () => {
   };
 };
 $("header strong").insertAdjacentHTML("afterbegin", icon("Mark"));
-function render() {
-  renderLibrary({
-    tracks: catalog.items,
-    find,
-    lists,
-    tab,
+const main = $("main"),
+  historyStack = [];
+function render(initial = 60) {
+  renderLibrary(
+    {
+      tracks: catalog.items,
+      find,
+      lists,
+      tab,
+      section,
+      group,
+      historyIds: prefs.history ? historyIds : [],
+    },
+    initial,
+  );
+}
+function push(nextSection, nextGroup = "") {
+  historyStack.push({
     section,
     group,
-    historyIds: prefs.history ? historyIds : [],
+    y: scrollY,
+    rows: main.querySelectorAll("[data-do^=group]").length,
   });
+  section = nextSection;
+  group = nextGroup;
+  render();
+  scrollTo(0, 0);
+  enter(main);
+}
+function back() {
+  if (!section) return;
+  const previous = historyStack.pop();
+  section = previous?.section || "";
+  group = previous?.group || "";
+  render(Math.max(60, previous?.rows || 0));
+  scrollTo(0, previous?.y || 0);
+  enter(main, "back");
+}
+function switchTab(next) {
+  const changed = tab !== next;
+  historyStack.length = 0;
+  tab = next;
+  section = group = "";
+  render();
+  scrollTo(0, 0);
+  if (changed) enter(main, "tab");
 }
 
 const engine = createPlayer({
@@ -86,9 +124,16 @@ const engine = createPlayer({
 });
 const q = engine.queue;
 const upgradeArtwork = connectCovers(catalog, engine);
+let lastTrack, lastIndex;
 function paint() {
+  const changed = lastTrack && q.track && lastTrack !== q.track;
+  const direction = q.index < lastIndex ? -1 : 1;
+  lastIndex = q.index;
+  lastTrack = q.track;
   draw(engine);
   markCurrent(q.track);
+  if (changed && player.open && player.dataset.mode === "playing")
+    trackMotion($(".hero"), $(".info"), direction);
 }
 let toastTimer;
 function toast(message) {
@@ -112,6 +157,7 @@ const { busy, stats, remove, refresh } = storage({
   render,
   paint,
   reset() {
+    historyStack.length = 0;
     section = group = "";
   },
 });
@@ -174,13 +220,42 @@ function sheetHeader(extra = "") {
     '<button type="submit" class="done">Done</button></form>'
   );
 }
-let selected;
+let selected,
+  fromPlayer = false;
+function playerBack(swiped = false) {
+  if (!player.open) return;
+  const mode = player.dataset.mode;
+  if (
+    mode === "queue" ||
+    mode === "timer" ||
+    (mode === "options" && fromPlayer)
+  )
+    show("playing");
+  else if (swiped) player.close();
+  else dismiss(player);
+}
+player.oncancel = (e) => {
+  e.preventDefault();
+  playerBack();
+};
 function show(mode, html = "") {
+  const previous = player.open ? player.dataset.mode : null;
+  if (mode === "options") fromPlayer = previous === "playing";
   player.dataset.mode = mode;
   player.innerHTML = html;
   if (!player.open) player.showModal();
   player.scrollTop = 0;
   paint();
+  if (previous !== mode) {
+    const effect = previous
+      ? mode === "playing"
+        ? "back"
+        : "forward"
+      : mode === "playing"
+        ? "expand"
+        : "sheet";
+    enter(player, effect);
+  }
 }
 function createList() {
   const name = prompt("Playlist name")?.trim();
@@ -202,32 +277,10 @@ document.onclick = (e) => {
   const a = e.target.closest("button")?.dataset.do;
   if (!a) return;
   const i = Number(a.match(/\d+$/)?.[0]);
-  if (["Library", "Playlists", "Search"].includes(a)) {
-    tab = a;
-    section = group = "";
-    render();
-    scrollTo(0, 0);
-    return;
-  }
-  if (categories.includes(a)) {
-    section = a;
-    render();
-    scrollTo(0, 0);
-    return;
-  }
-  if (a.startsWith("group")) {
-    group = groups[i];
-    section = section || "Playlists";
-    render();
-    scrollTo(0, 0);
-    return;
-  }
-  if (a === "back") {
-    if (group && tab === "Library") group = "";
-    else group = section = "";
-    render();
-    return;
-  }
+  if (["Library", "Playlists", "Search"].includes(a)) return switchTab(a);
+  if (categories.includes(a)) return push(a);
+  if (a.startsWith("group")) return push(section || "Playlists", groups[i]);
+  if (a === "back") return back();
 
   if (a.startsWith("song") || a.startsWith("recent")) {
     engine.start(
@@ -252,7 +305,11 @@ document.onclick = (e) => {
     const option = (action, title) => btn(action, title, title, 'class="row"');
     show(
       "options",
-      btn("close", "Close", "‹ Close") +
+      btn(
+        "close",
+        a === "options" ? "Back to player" : "Close",
+        a === "options" ? "‹ Now Playing" : "‹ Close",
+      ) +
         "<h2>" +
         esc(selected.title) +
         "</h2><p>" +
@@ -376,6 +433,7 @@ document.onclick = (e) => {
     case "deletePlaylist":
       if (confirm("Delete “" + group + "”? Your music will stay in Library.")) {
         delete lists[group];
+        historyStack.length = 0;
         group = section = "";
         player.close();
         save();
@@ -390,7 +448,7 @@ document.onclick = (e) => {
       show("playing");
       break;
     case "close":
-      player.close();
+      playerBack();
       break;
     case "toggle":
       engine.toggle();
@@ -403,6 +461,7 @@ document.onclick = (e) => {
       break;
     case "heart":
       like(q.track);
+      pulse($("#player [data-do=heart] svg"));
       break;
     case "repeat":
       q.repeat = (q.repeat + 1) % 3;
@@ -477,7 +536,7 @@ if ("serviceWorker" in navigator)
     .register("./sw.js")
     .catch(() => notice("Offline launch unavailable. Reopen while connected."));
 
-settings({
+const settingsBack = settings({
   engine,
   stats() {
     importer.controls();
@@ -496,22 +555,12 @@ settings({
     render();
   },
 });
-let swipe;
-player.addEventListener(
-  "touchstart",
-  (e) => {
-    swipe =
-      prefs.swipe && e.touches.length === 1 && e.target.closest(".hero")
-        ? e.touches[0]
-        : null;
-  },
-  { passive: true },
-);
-player.addEventListener("touchend", (e) => {
-  if (!swipe) return;
-  const dx = e.changedTouches[0].clientX - swipe.clientX,
-    dy = e.changedTouches[0].clientY - swipe.clientY;
-  swipe = null;
-  if (Math.abs(dx) > Math.max(55, 2 * Math.abs(dy)))
-    engine.step(dx < 0 ? 1 : -1);
+gestures({
+  player,
+  settings: $("#settings"),
+  libraryBack: back,
+  playerBack,
+  settingsBack,
+  expand: () => show("playing"),
+  skip: (direction) => engine.step(direction),
 });

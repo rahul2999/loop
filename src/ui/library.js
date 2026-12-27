@@ -140,30 +140,35 @@ function empty(main) {
       '<button data-do="import">Import files</button></div>',
   );
 }
-function collection(main, items, grid) {
+function collection(main, items, grid, initial) {
   groups = [...items.keys()];
   const list = document.createElement("div");
   list.className = grid ? "albums" : "collection";
   main.append(list);
-  batches(list, groups, (name, i) => {
-    const songs = items.get(name);
-    const text = grid ? songs[0].artist : count(songs.length);
-    return (
-      '<button class="' +
-      (grid ? "album" : "row") +
-      '" data-do="group' +
-      i +
-      '">' +
-      cover(songs.find((t) => t.art) || songs[0] || {}) +
-      "<span>" +
-      esc(name) +
-      "<small>" +
-      esc(text) +
-      "</small></span>" +
-      (grid ? "" : icon("Right")) +
-      "</button>"
-    );
-  });
+  batches(
+    list,
+    groups,
+    (name, i) => {
+      const songs = items.get(name);
+      const text = grid ? songs[0].artist : count(songs.length);
+      return (
+        '<button class="' +
+        (grid ? "album" : "row") +
+        '" data-do="group' +
+        i +
+        '">' +
+        cover(songs.find((t) => t.art) || songs[0] || {}) +
+        "<span>" +
+        esc(name) +
+        "<small>" +
+        esc(text) +
+        "</small></span>" +
+        (grid ? "" : icon("Right")) +
+        "</button>"
+      );
+    },
+    initial,
+  );
 }
 function toolbar(main, total, sortable, state) {
   const bar = document.createElement("div");
@@ -227,7 +232,7 @@ function results(main, items) {
   };
   update();
 }
-export function renderLibrary(state) {
+export function renderLibrary(state, initial = 60) {
   const { tracks, find, lists, tab, section, group, historyIds } = state;
   observer?.disconnect();
   cancelAnimationFrame(frame);
@@ -277,10 +282,15 @@ export function renderLibrary(state) {
     const items = new Map([["Favourites", tracks.filter((t) => t.liked)]]);
     for (const [name, ids] of Object.entries(lists))
       items.set(name, ids.map(find).filter(Boolean));
-    return collection(main, items, false);
+    return collection(main, items, false, initial);
   }
   if (key && !group)
-    return collection(main, groupBy(tracks, key), section === "Albums");
+    return collection(
+      main,
+      groupBy(tracks, key),
+      section === "Albums",
+      initial,
+    );
   const custom = playlists && group !== "Favourites";
   const favourites =
     (playlists && group === "Favourites") || section === "Favourites";

@@ -1,3 +1,4 @@
+import { enter } from "./motion.js";
 import { icon } from "./icons.js";
 import { prefs, choices, change, defaults } from "../settings.js";
 import { canMix } from "../player/mixer.js";
@@ -194,18 +195,25 @@ export function settings({ engine, apply, stats, clear, remove, refresh }) {
       if (i === 3) systemPanel();
       if (i === 5) stats();
     }
-    $("#settings-body").scrollTop = 0;
+    const body = $("#settings-body");
+    body.scrollTop = 0;
+    if (dialog.open) enter(body, i < 0 ? "back" : "forward");
+  }
+  function back() {
+    if (index >= 0) screen(-1);
+    else dialog.close();
   }
   $("#menu").onclick = () => {
     screen(-1);
     dialog.showModal();
+    enter($("#settings-body"), "sheet");
   };
   home.onclick = (e) => {
     const button = e.target.closest("button");
     if (button) screen(Number(button.dataset.section));
   };
   $("#return").innerHTML = icon("Back") + "Settings";
-  $("#return").onclick = () => screen(-1);
+  $("#return").onclick = back;
   dialog.onclose = () => {
     $("#settings-body").scrollTop = 0;
     $("#menu").focus({ preventScroll: true });
@@ -276,4 +284,5 @@ export function settings({ engine, apply, stats, clear, remove, refresh }) {
       output.textContent = "Unable to check. Try again while online.";
     }
   };
+  return back;
 }

@@ -20,6 +20,8 @@ To pick up an update, open Loop online and let the new version download. Close a
 
 ## Player controls
 
+Swipe up on the mini-player’s cover or title to open **Now Playing**. Drag down from the top or cover to collapse it while music keeps playing. Swipe right to go back one screen in Library, Playlists or Settings. On the cover, sideways swipes control the track instead.
+
 Open the gear to change appearance, EQ, speed, crossfade, artwork swipes, sorting, history and storage. See [Settings](docs/settings.md) for the full list.
 
 - Tap Previous or Next to change tracks. After three seconds, Previous restarts the current song. Hold either button to scan in five-second steps by default. Drag the timeline to preview a time and release to seek.

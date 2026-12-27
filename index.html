@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="src/styles/settings.css">
 <link rel="stylesheet" href="src/styles/dock.css">
 <link rel="stylesheet" href="src/styles/library.css">
+<link rel="stylesheet" href="src/styles/motion.css">
 <body>
 <header><strong>Loop</strong><button id="menu" aria-label="Settings" disabled>•••</button></header>
 <input hidden multiple type="file" accept="audio/*,.m4a,.flac,.wav,.mp3" id="files">
@@ -80,7 +81,7 @@
 <input hidden type="file" id="folder" webkitdirectory multiple>
 <input hidden type="file" id="json" accept=".json,application/json">
 <div id="toast" role="status" ></div>
-<main></main>
+<div id="stage"><main></main></div>
 <footer><div id="mini"></div><nav></nav></footer>
 <dialog id="player"></dialog>
 <audio preload="metadata" x-webkit-airplay="allow"></audio>

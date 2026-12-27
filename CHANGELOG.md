@@ -2,6 +2,8 @@
 
 ## Preview updates
 
+- Added swipe-back navigation, mini-player expansion, drag-to-dismiss in Now Playing and transitions that respect Reduce Motion. Going back from an album or playlist restores your place in the list.
+
 - Integrated system playback sessions, interruption handling, Safari’s AirPlay picker and remote command diagnostics. Keep the existing playback element for hidden-page and wireless transitions.
 
 - Fixed Done actions and kept Settings controls above the scrolling content.

@@ -74,3 +74,15 @@ On supporting browsers Loop requests the playback [audio session](https://develo
 5. After a call, check that Loop respects the system pause state. Open **Settings → Controls → System playback** to check the registered commands, audio session and last remote action received this session. The browser may handle some commands itself.
 
 Background execution is managed by iOS. Loop preloads the next song and uses a single playback element at hidden-page track boundaries. Crossfades are skipped while hidden or using AirPlay. Web Audio effects can still affect background playback. If audio stalls, switch off effects and relaunch. Browser tests cannot verify hardware gestures, routing or iOS system surfaces.
+
+## Gestures and motion
+
+- Swipe right on a Settings page to return to the list. Swipe right again to close Settings. **Done** closes Settings from any page.
+- Swipe right in an album, artist, genre or playlist to return to its parent list. From Queue, Sleep Timer or song options opened in Now Playing, swipe right to return to the player.
+- Swipe up on the mini-player’s cover or title to expand. With Now Playing scrolled to the top, drag down on the header or cover to collapse. A short drag springs back.
+- Swipe left on the large cover to skip forward or right for Previous. Turning off artwork swipes leaves vertical gestures available.
+- Loop follows **iPhone Settings → Accessibility → Motion → Reduce Motion**. Gestures and buttons still work with transitions disabled.
+
+### iPhone verification
+
+Test in Safari and from the Home Screen. Check that vertical lists scroll, scrubbing stays on the same song and a cancelled drag leaves the player open. Try a track change and collapse while listening, then repeat with Reduce Motion enabled. Automated browser tests simulate touches and do not verify iOS system gestures.

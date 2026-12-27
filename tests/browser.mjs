@@ -30,7 +30,7 @@ test("mobile settings, local import, playback and offline readiness", {
     try {
       const name = path === "/" ? "index.html" : path.slice(1);
       if (
-        !/^(src\/[\w/.-]+|index.html|sw.js|manifest.webmanifest|icon.png)$/.test(
+        !/^(src\/[\w/.-]+|index.html|sw.js|manifest.webmanifest|icon.png|tests\/gesture-check\.js)$/.test(
           name,
         ) ||
         name.includes("..")
@@ -214,7 +214,8 @@ async function exercise() {
       () => $(".timeline input") && !$(".timeline input").disabled,
       "Timeline",
     );
-    click("[data-do=close]");
+    click("#player [data-do=close]");
+    await wait(() => !$("#player").open, "Collapse");
     click("[data-do=Search]");
     if (!$("input[type=search]") || $("audio").paused)
       throw Error("Tab transition");
@@ -222,6 +223,9 @@ async function exercise() {
       () => $("#offline").textContent.includes("ready offline"),
       "Offline setup",
     );
+    click("[data-do=Library]");
+    const { checkGestures } = await import("/tests/gesture-check.js");
+    await checkGestures(wait);
     $("audio").pause();
     await wait(
       () => navigator.mediaSession.playbackState === "paused",
