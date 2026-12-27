@@ -89,11 +89,17 @@
 #player[data-mode="edit"] > h1 {
   margin: 14px 0 22px;
 }
-#player[data-mode="queue"] > button,
-#player .sheet-top [data-do="rename"] {
+#player[data-mode="queue"] > button {
   gap: 2px;
+  margin-left: -6px;
   font-size: 1rem;
   font-weight: 500;
+}
+#player .sheet-top [data-do="rename"] {
+  padding: 0 16px;
+  border-radius: 24px;
+  font-size: 1rem;
+  font-weight: 550;
 }
 .queued {
   background: var(--surface);
@@ -108,6 +114,10 @@
   margin: 0;
 }
 [data-do="clear"] {
+  color: var(--accent);
+  padding: 0 14px;
+  background: var(--surface);
+  border-radius: 24px;
   font-size: 0.9375rem;
   font-weight: 550;
 }

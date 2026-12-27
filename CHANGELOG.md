@@ -2,6 +2,13 @@
 
 ## Preview updates
 
+- Moved Settings to the bottom bar and kept the mini-player available there. Done returns to the previous view.
+- Aligned Clear listening history, Remove imported music and playlist actions with their surrounding rows. Adjusted the playlist Rename button and the queue’s Clear button.
+- Made the bottom controls more translucent. Added directional transitions, animated tab selection and lighter feedback for switches and sheets. Respect reduced motion, reduced transparency and increased contrast.
+
+- Added manual updates in About Loop. Checking or declining an update preserves the installed version. Installing keeps music playing until you choose to restart.
+- Replaced the large rosette with a compact version badge and the system font for the date and time.
+
 - Restored Previous and Next as the requested system buttons. Kept timeline scrubbing and in-app press-and-hold seeking. Added regression checks for track changes and re-enabling controls.
 - Added a touch and keyboard letter index for long alphabetical lists, with a live letter preview and support for reverse sorting.
 - Added a silver commit rosette and UTC timestamp to About Loop. Fixed an update message that could appear during first installation.

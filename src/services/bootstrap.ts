@@ -3,7 +3,6 @@ import { imports } from "./imports.ts";
 import { backups } from "./backups.ts";
 import { requestDB, read, write } from "../database/index.ts";
 import { prefs } from "../settings.ts";
-import { button } from "./dom.ts";
 import { useUI, switchTab } from "../stores/navigation.ts";
 import {
   save,
@@ -116,7 +115,7 @@ requestDB.onsuccess = async () => {
     for (const record of records)
       catalog.put({ ...record, liked: favourites.has(record.id) });
     render();
-    button("menu").disabled = false;
+    useUI.setState({ ready: true });
     artwork.upgrade();
     await importer.reconnect();
     await engine.restore(find);

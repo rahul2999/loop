@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ export async function build(sha, instant, out = "dist") {
   const folder = "releases/" + sha;
   const day = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(iso));
@@ -21,7 +22,7 @@ export async function build(sha, instant, out = "dist") {
   const version = `
     <a class="rosette" aria-label="View commit ${id} on GitHub" href="https://github.com/rahul2999/loop/commit/${sha}" target="_blank" rel="noopener noreferrer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths.Mark}"/></svg>
-      <span>${id}</span>
+      <span><small>Installed version</small>${id}</span>
     </a>
     <time datetime="${iso}" title="${timestamp}">
       <span>${day}</span> ${timestamp.slice(11)}
@@ -39,8 +40,14 @@ export async function build(sha, instant, out = "dist") {
     },
   });
   const file = join(out, "index.html");
-  const html = readFileSync(file, "utf8").replace("Local development", version);
-  if (!html.includes(version)) throw Error("Missing version placeholder");
+  const html = readFileSync(file, "utf8")
+    .replace("Local development", version)
+    .replace('data-loop-version="local"', 'data-loop-version="' + sha + '"');
+  if (
+    !html.includes(version) ||
+    !html.includes('data-loop-version="' + sha + '"')
+  )
+    throw Error("Missing version placeholder");
   writeFileSync(file, html);
   const files = readdirSync(join(out, folder)).map(
     (name) => "./" + folder + "/" + name,
@@ -51,10 +58,20 @@ export async function build(sha, instant, out = "dist") {
     "./icon.png?v=4",
     ...files,
   ];
-  const code = readFileSync("sw.js", "utf8")
-    .replace("loop-shell-local", "loop-shell-" + sha)
-    .replace("LOOP_ASSETS", JSON.stringify(assets));
-  writeFileSync(join(out, "sw.js"), code);
+  const release = {
+    version: sha,
+    date: iso,
+    assets: assets.map((path) => ({
+      path,
+      integrity:
+        "sha384-" +
+        createHash("sha384")
+          .update(readFileSync(join(out, path.split("?")[0])))
+          .digest("base64"),
+    })),
+  };
+  writeFileSync(join(out, "release.json"), JSON.stringify(release));
+  writeFileSync(join(out, "sw.js"), readFileSync("sw.js"));
 }
 if (
   process.argv[1] &&

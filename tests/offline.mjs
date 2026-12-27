@@ -13,10 +13,12 @@ test("every bundled module, stylesheet and app icon resolves offline", async (t)
   const handlers = {},
     assets = new Set(),
     cache = {
+      keys: async () => [],
+
       addAll: async (paths) => {
         for (const req of paths) assets.add(req.url.split("?")[0]);
       },
-      match: (key) =>
+      match: async (key) =>
         assets.has(new URL(key.url || key, scope).href) ? "cached" : null,
     };
   vm.runInNewContext(readFileSync(join(out, "sw.js"), "utf8"), {
@@ -27,7 +29,10 @@ test("every bundled module, stylesheet and app icon resolves offline", async (t)
       addEventListener: (type, fn) => (handlers[type] = fn),
     },
     caches: { open: async () => cache },
-    fetch: () => {
+    fetch: async (url) => {
+      if (url === scope + "release.json")
+        return new Response(readFileSync(join(out, "release.json")));
+
       throw Error("network unavailable");
     },
   });
@@ -35,7 +40,7 @@ test("every bundled module, stylesheet and app icon resolves offline", async (t)
   handlers.install({ waitUntil: (p) => (job = p) });
   await job;
   const paths = readdirSync(out, { recursive: true, withFileTypes: true })
-    .filter((f) => f.isFile() && f.name !== "sw.js")
+    .filter((f) => f.isFile() && !["sw.js", "release.json"].includes(f.name))
     .map((f) => join(f.parentPath, f.name).slice(out.length + 1));
   for (const path of ["?source=home", ...paths]) {
     handlers.fetch({

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type Glyph } from "../components/Shared.tsx";
 import { prefs, options, change, defaults, type Key } from "../settings.ts";
@@ -179,10 +179,6 @@ export function appearance() {
 
 const body = $("#settings-body");
 $("#return").onclick = settingsBack;
-$("#menu").onclick = () => {
-  settings.showModal();
-  enter(body, "sheet");
-};
 for (const id of ["add", "browse", "export", "restore"])
   $("#" + id).addEventListener("click", () => settings.close());
 $("#reset").onclick = () => {
@@ -220,10 +216,14 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener(
   appearance,
 );
 export function Settings() {
-  const i = useUI((s) => s.settings);
+  const page = useUI((s) => s.settings);
+  const previous = useRef<number | null>(null);
+  const i = page ?? -1;
   const revision = useLoop((s) => s.library);
   useLayoutEffect(appearance, [revision]);
   useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = page;
     $("#return").hidden = i < 0;
     $("#sections").hidden = i >= 0;
     $("#pages").hidden = i < 0;
@@ -232,16 +232,16 @@ export function Settings() {
     $("#about").hidden = i !== 6;
     $("#history").hidden = i !== 4;
     $("#feedback").textContent = "";
+    if (page === null) return;
     if (i === 5) files.stats();
     if (i >= 0) $("#return").focus();
     else if (settings.open) $("#sections").querySelector("button")?.focus();
     body.scrollTop = 0;
-    if (settings.open) enter(body, i < 0 ? "back" : "forward");
-  }, [i]);
+    enter(body, from === null ? "tab" : i < 0 ? "back" : "forward");
+  }, [page, i]);
   const section = sections[i];
   return (
     <>
-      {createPortal(<Icon name="Settings" />, $("#menu"))}
       {createPortal(
         <>
           <Icon name="Back" />

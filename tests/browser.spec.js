@@ -355,6 +355,12 @@ test("playlist dialogs validate names and return to the correct screen", async (
   await click("group1");
   await expect(page.locator("main h1")).toHaveText("Late nights");
   await click("edit");
+  const rename = page.locator("[data-do=rename]");
+  await expect(rename).toHaveCSS("padding-left", "16px");
+  await expect(page.locator("[data-do=deletePlaylist]")).toHaveCSS(
+    "padding-left",
+    "16px",
+  );
   await click("rename");
   await expect(input).toHaveValue("Late nights");
   await input.fill("Sunday");
@@ -464,6 +470,10 @@ test("phone safe areas, short menus and the pinned Library title", async ({
   await page.evaluate(() => scrollTo(0, 320));
   await expect(page.locator("header")).toHaveClass(/compact-title/);
   await expect(page.locator("#small-title")).toHaveText("Songs");
+  await click("Settings");
+  await page.locator("#done").click();
+  await expect(page.locator("nav [aria-current=true]")).toHaveText("Library");
+  expect(await page.evaluate(() => scrollY)).toBe(320);
   await click("back");
   await expect(page.locator("header")).not.toHaveClass(/compact-title/);
 });
@@ -482,7 +492,7 @@ test("About shows the linked commit and UTC date offline without a false update 
   const link = page.locator("#about .rosette");
   const sha = (await link.getAttribute("href")).split("/").pop();
   expect(sha).toMatch(/^[a-f0-9]{40}$/);
-  await expect(link).toHaveText(sha.slice(0, 8));
+  await expect(link).toContainText(sha.slice(0, 8));
   const stamp = page.locator("#about time");
   const iso = await stamp.getAttribute("datetime");
   await expect(stamp).toContainText(iso.slice(11, 19) + " UTC");
@@ -578,4 +588,114 @@ test("jump by initial on virtual songs, albums and artists without changing play
   await click("Recently Added");
   await expect(rail).toHaveCount(0);
   await expect(page.locator("audio")).toHaveJSProperty("paused", true);
+});
+
+test("Settings actions share row insets and clear the dock on small phones", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const menu = page.locator("nav #menu");
+  await expect(menu).toBeEnabled();
+  await expect(page.locator("header #menu")).toHaveCount(0);
+  await expect(page.locator("nav button")).toHaveText([
+    "Library",
+    "Playlists",
+    "Search",
+    "Settings",
+  ]);
+  await page.evaluate(prepareAudio);
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File([window.silentWav], "test.wav", { type: "audio/wav" }),
+    );
+    const files = document.querySelector("#files");
+    files.files = transfer.files;
+    files.dispatchEvent(new Event("change"));
+  });
+  await page.locator("[data-do=Songs]").click();
+  await page.locator("[data-do=song0]").click();
+  await expect(page.locator("#mini .row")).toBeVisible();
+  await menu.click();
+  await expect(page.locator("nav [aria-current=true]")).toHaveText("Settings");
+  await expect(page.locator("#stage")).toHaveJSProperty("inert", true);
+  for (const [width, height, colorScheme, fontSize] of [
+    [320, 568, "light", "100%"],
+    [320, 568, "dark", "200%"],
+    [390, 844, "dark", "100%"],
+    [430, 932, "light", "100%"],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+    await page.addStyleTag({
+      content: `:root{--safe-top: 54px; --safe-bottom: 34px; font-size: ${fontSize}}`,
+    });
+    const tabs = await page
+      .locator("nav button")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => b.getBoundingClientRect().width),
+      );
+    expect(Math.max(...tabs) - Math.min(...tabs)).toBeLessThanOrEqual(1);
+    expect(Math.min(...tabs)).toBeGreaterThanOrEqual(44);
+    for (const [section, selector, reference] of [
+      [4, "#history", "#pages label"],
+      [5, "#remove", "#restore"],
+    ]) {
+      const entry = page.locator('[data-section="' + section + '"]');
+      await entry.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await entry.click();
+      await page
+        .locator("#settings-body")
+        .evaluate((el) => (el.scrollTop = el.scrollHeight));
+      const geometry = (el) => {
+        const { x, width, height, bottom } = el.getBoundingClientRect();
+        return {
+          x,
+          width,
+          height,
+          bottom,
+          inset: getComputedStyle(el).paddingLeft,
+        };
+      };
+      const action = await page.locator(selector).evaluate(geometry);
+      const row = await page.locator(reference).first().evaluate(geometry);
+      expect(action).toMatchObject({
+        x: row.x,
+        width: row.width,
+        inset: row.inset,
+      });
+      expect(action.height).toBeGreaterThanOrEqual(44);
+      expect(action.bottom).toBeLessThan(
+        (await page.locator("#mini").boundingBox()).y,
+      );
+      expect(
+        await page
+          .locator("#settings-body")
+          .evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0);
+      await menu.click();
+      await expect(page.locator("#settings-title")).toHaveText("Settings");
+    }
+  }
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.locator("#mini .row").click();
+  await expect(page.locator("#player")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#player")).toBeHidden();
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.locator('[data-do="Library"]').click();
+  await expect(page.locator("#settings")).toBeHidden();
+  await expect(page.locator("main h1")).toHaveText("Songs");
+  await expect(page.locator("#stage")).toHaveJSProperty("inert", false);
+  await menu.click();
+  await page.locator('[data-section="2"]').click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#settings-title")).toHaveText("Settings");
+  await page.locator("nav [data-do=Search]").click();
+  await expect(page.locator("nav [aria-current=true]")).toHaveText("Search");
+  await expect(page.getByRole("searchbox")).toBeEditable();
+  await page.emulateMedia({ contrast: "more", reducedMotion: "reduce" });
+  for (const selector of ["nav", "#mini"])
+    await expect(page.locator(selector)).toHaveCSS("backdrop-filter", "none");
 });

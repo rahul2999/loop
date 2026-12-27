@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { build } from "../scripts/build.mjs";
 
 test("cached documents, modules and menu all identify the same commit", async (t) => {
@@ -19,37 +19,24 @@ test("cached documents, modules and menu all identify the same commit", async (t
   const js = html.match(/src="\.\/(releases\/[^"]+\.js)"/)[1];
   assert.ok(js.startsWith("releases/" + sha + "/"));
   assert.ok(read(js).includes(sha));
-  assert.ok(worker.includes(js));
+  const release = JSON.parse(read("release.json"));
+  assert.equal(release.version, sha);
+  assert.equal(release.date, "2026-12-01T09:10:10.000Z");
+  assert.ok(html.includes('data-loop-version="' + sha + '"'));
   assert.ok(
-    worker.includes(html.match(/href="\.\/(releases\/[^"]+\.css)"/)[1]),
+    !worker.includes(sha),
+    "the worker must stay independent of releases",
   );
-  const handlers = {},
-    scope = "https://example.org/loop/";
-  const cache = {
-    addAll: (requests) => {
-      for (const request of requests) {
-        const path = request.url.slice(scope.length).split("?")[0];
-        assert.ok(existsSync(join(out, path)), path);
-        if (path.includes("src/"))
-          assert.ok(path.startsWith("releases/" + sha + "/"));
-      }
-    },
-  };
-  vm.runInNewContext(worker, {
-    URL,
-    Request,
-    self: {
-      registration: { scope },
-      addEventListener: (name, fn) => (handlers[name] = fn),
-    },
-    caches: {
-      open: async (name) => {
-        assert.equal(name, "loop-shell-" + sha);
-        return cache;
-      },
-    },
-  });
-  let result;
-  handlers.install({ waitUntil: (p) => (result = p) });
-  await result;
+  const paths = release.assets.map((a) => a.path);
+  assert.ok(paths.includes("./" + js));
+  assert.ok(paths.includes(html.match(/href="(\.\/releases\/[^"]+\.css)"/)[1]));
+  for (const { path, integrity } of release.assets) {
+    const file = join(out, path.split("?")[0]);
+    assert.ok(existsSync(file));
+    assert.equal(
+      integrity,
+      "sha384-" +
+        createHash("sha384").update(readFileSync(file)).digest("base64"),
+    );
+  }
 });

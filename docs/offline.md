@@ -10,6 +10,10 @@ To test, enable airplane mode, close and reopen Loop and play two imported track
 
 ## Updates
 
-The Pages build embeds the source commit and UTC commit time in the menu. It uses that same revision for module paths and the service worker cache. The running app never queries GitHub to determine its version. An update waits until existing windows have closed. The library and playlists live separately in IndexedDB.
+The app caches its first installation. Older installations make one automatic transition to the build with manual controls. After that, closing every window or restarting the phone keeps the selected release as long as browser storage remains available.
 
-The build generates the cache list from Vite output and the public icon and manifest. Keep any extra public files in the build list. The browser test reloads the production app with networking disabled and checks playback of an imported copy.
+1. Choose **Settings → About Loop → Check for updates** while online. Loop requests a small release file with the available version and UTC timestamp.
+2. Select **Not now** to keep the installed version. Check again whenever you want to upgrade.
+3. Select **Install update** to download that exact version. Music keeps playing. Choose **Restart Loop** while paused or reopen later to use it. Other open windows keep running until reopened.
+
+GitHub Pages publishes the latest build. The service worker stays independent of the release and serves the installed copy. The build lists the app files and integrity values in `release.json`. A single cache operation replaces the app only when all files download successfully. Music, artwork, playlists and preferences live separately. Clearing site data or browser eviction can remove the installation and local music.

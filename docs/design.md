@@ -6,13 +6,13 @@ Loop is an offline-first iPhone web app with a light, monochrome interface. This
 
 | Library | Now Playing | Playlists |
 | --- | --- | --- |
-| Loop and a Settings gear | Collapse, centred title, More | Loop and a Settings gear |
-| Large Library heading | Square cover | Large Playlists heading and Add |
+| Loop and Add music | Collapse, centred title, More | Loop and New playlist |
+| Large Library heading | Square cover | Large Playlists heading |
 | Six compact navigation rows | Title, artist and heart | Favourites pinned first |
 | Recently Played shelf | Seek bar and times | Cover, name, count and disclosure arrow |
 | Mini-player above tabs | Five transport controls, then queue and available output controls | Mini-player above tabs |
 
-Library, Playlists and Search are the only tabs, in that order. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
+Keep four tabs in order, Library, Playlists, Search and Settings. The mini-player and tabs remain available while browsing Settings. Done returns to the previous view at its saved scroll position. Keep one sticky header. On detail screens the Back button replaces the Loop mark. As the large title scrolls away, show the same title in the centre of the bar. Now Playing opens over any tab and replaces the bottom bars. Collapse returns to the invoking control. Back closes the topmost sheet first. Navigation never restarts audio.
 
 ## Visual system
 
@@ -26,9 +26,9 @@ The app icon uses a graphite infinity mark on a pearl-white field. Keep this sil
 | Rhythm | 4 px base, 20 px page gutters, 12 px item gaps, 32 px between sections |
 | Geometry | 10 px thumbnail corners, 18–20 px grouped list, 22 px mini-player, 22 px full cover |
 | Icons | Consistent 22–24 px outlines. Filled transport glyphs. Selected tab uses a rounded highlight and heavier label |
-| Motion | 150 ms press feedback, 300 ms player expansion. Remove translation under reduced motion |
+| Motion | Short press feedback, 190 ms tab transitions, 340 ms player expansion. Skip motion when Reduce Motion is on |
 
-Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Support light, dark and system themes. Artwork tinting is optional. A missing cover gets a neutral tile with a vinyl record. Show actual art uncropped in the player.
+Use a monochrome canvas with a floating translucent tab bar, a blue selection accent and a separate mini-player. Give each tab equal width. Use a solid bar when transparency is reduced or contrast is increased. Match the full width and 16 px label inset of grouped rows for standalone Clear and Remove actions. Support light, dark and system themes. Artwork tinting is optional. A missing cover gets a neutral tile with a vinyl record. Show actual art uncropped in the player.
 
 Respect safe-area insets. Reserve the actual height of both bottom bars in scrolling content. On short screens shrink the cover first, then allow scrolling. Keep controls reachable at 320 px width and 200% text. Centre the player within 480 px on wider displays.
 

@@ -54,7 +54,7 @@ header:has(.back) ~ #stage main {
 }
 @media (prefers-reduced-motion: no-preference) {
   #player[open]::backdrop,
-  #settings[open]::backdrop,
+  #playlist-prompt[open]::backdrop,
   #player .quick[open]::backdrop,
   #folder-choice[open]::backdrop {
     animation: loop-dim 0.2s ease-out;
@@ -62,11 +62,47 @@ header:has(.back) ~ #stage main {
   #mini:not(:empty) {
     animation: loop-rise 0.24s ease-out;
   }
-  #folder-choice[open] {
-    animation: loop-rise 0.2s ease-out;
+  #mini .row > span,
+  #mini .cover img,
+  #player .mode[aria-pressed="true"] svg {
+    animation: loop-dim 0.2s ease-out;
+  }
+  #folder-choice[open],
+  #playlist-prompt[open],
+  #upgrade:not([hidden]),
+  .letter-index b {
+    animation: loop-rise 0.22s cubic-bezier(0.22, 0.82, 0.22, 1);
+  }
+  #toast,
+  .player-toast {
+    translate: 0 6px;
+    transition:
+      opacity 0.16s ease,
+      translate 0.2s ease;
+  }
+  #toast.visible,
+  .player-toast.visible {
+    translate: none;
+  }
+  #settings .top button:active,
+  #mini button:active,
+  nav button:active {
+    transform: scale(0.94);
+  }
+  .row:active,
+  #settings .group button:active {
+    transform: scale(0.99);
+  }
+  .album:active .cover,
+  .shelf button:active .cover {
+    transform: scale(0.965);
+  }
+  .album .cover,
+  .shelf .cover {
+    transition: transform 0.18s ease-out;
   }
   #settings input[type="checkbox"]::before {
-    transition: left 0.16s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 0.82, 0.22, 1);
   }
   #settings input[type="checkbox"] {
     transition: background-color 0.18s ease;
@@ -82,11 +118,11 @@ header:has(.back) ~ #stage main {
 }
 @keyframes loop-rise {
   from {
-    transform: translateY(15px);
+    translate: 0 12px;
     opacity: 0;
   }
   to {
-    transform: none;
+    translate: none;
     opacity: 1;
   }
 }

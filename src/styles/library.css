@@ -499,14 +499,13 @@ body:has(> .letter-index) main {
   padding-right: 24px;
 }
 .letter-index {
-  --foot: 92px;
   position: fixed;
   z-index: 2;
   right: max(0px, 50% - 240px);
   top: calc(var(--safe-top) + 62px);
-  bottom: calc(var(--safe-bottom) + var(--foot));
+  bottom: var(--dock-space);
   margin-block: auto;
-  max-height: calc(var(--usable) - var(--foot) - 62px);
+  max-height: calc(100dvh - var(--safe-top) - var(--dock-space) - 62px);
   width: 44px;
   padding-left: 10px;
   display: flex;
@@ -523,9 +522,6 @@ body:has(> .letter-index) main {
   font-weight: 680;
   line-height: 1;
   -webkit-tap-highlight-color: transparent;
-}
-body:has(#mini:not(:empty)) .letter-index {
-  --foot: 152px;
 }
 .letter-index span {
   pointer-events: none;

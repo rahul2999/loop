@@ -103,7 +103,7 @@ export function Mini() {
         onClick={() => show("playing")}
       >
         <Cover t={t} kind="mini-art" />
-        <Details t={t} />
+        <Details key={t.id} t={t} />
       </Action>
       <Toggle />
       <Next />

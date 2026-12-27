@@ -85,7 +85,7 @@ export function gestures({
     )
       return;
     if (document.querySelector("#playlist-prompt[open]")) return;
-    if (settings.open) {
+    if (settings.open && !player.open && !target.closest("footer")) {
       if (!settings.contains(target)) return;
       const root = document.getElementById("return")!.hidden;
       return {

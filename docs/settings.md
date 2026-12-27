@@ -1,6 +1,6 @@
 # Settings and backups
 
-Open the gear at the top right of Library, Playlists or Search. Settings are saved on this device. Playback continues while you browse.
+Tap **Settings** at the right end of the bottom bar. You can keep using the mini-player while you browse. Tap **Settings** again to return to its main list, or **Done** to return to your previous view. Changes are saved on this device.
 
 | Section | Controls |
 | --- | --- |

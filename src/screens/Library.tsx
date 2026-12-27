@@ -19,6 +19,7 @@ import {
   push,
   back,
   switchTab,
+  openSettings,
   show,
 } from "../stores/navigation.ts";
 import { enter } from "../gestures/motion.ts";
@@ -46,18 +47,35 @@ const tracksFor = (ids: string[]) =>
   ids.map(catalog.find).filter((t): t is Track => !!t);
 export function Tabs() {
   const tab = useUI((s) => s.route.tab);
-  return tabs.map((name) => (
-    <Action
-      key={name}
-      id={name}
-      icon={name}
-      label={name}
-      aria-current={tab === name}
-      onClick={() => switchTab(name)}
-    >
-      {name}
-    </Action>
-  ));
+  const ready = useUI((s) => s.ready);
+  const selected = useUI((s) => s.settings !== null);
+  return (
+    <>
+      {tabs.map((name) => (
+        <Action
+          key={name}
+          id={name}
+          icon={name}
+          label={name}
+          aria-current={!selected && tab === name}
+          onClick={() => switchTab(name)}
+        >
+          {name}
+        </Action>
+      ))}
+      <button
+        id="menu"
+        data-do="Settings"
+        aria-controls="settings"
+        aria-current={selected}
+        disabled={!ready}
+        onClick={openSettings}
+      >
+        <Icon name="Settings" />
+        Settings
+      </button>
+    </>
+  );
 }
 export function ImportButtons() {
   const open = (id: string) => {

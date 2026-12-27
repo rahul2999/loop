@@ -1,6 +1,6 @@
 // Only cancel our own transition, never a control's press or focus feedback.
 const transitions = new WeakMap<Element, Animation>();
-const ease = "cubic-bezier(.2,.78,.25,1)";
+const ease = "cubic-bezier(.22,.82,.22,1)";
 export const reduced = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -13,6 +13,7 @@ function play(
   frames: Keyframe[],
   duration: number,
   finish?: () => void,
+  easing = ease,
 ) {
   if (!node) return;
   cancel(node);
@@ -20,7 +21,7 @@ function play(
     finish?.();
     return;
   }
-  const animation = node.animate(frames, { duration, easing: ease });
+  const animation = node.animate(frames, { duration, easing });
   transitions.set(node, animation);
   animation.onfinish = () => {
     if (transitions.get(node) !== animation) return;
@@ -31,22 +32,24 @@ function play(
 
 export function enter(
   node: Element,
-  kind: "forward" | "back" | "tab" | "sheet" | "expand" = "forward",
+  kind: "forward" | "back" | "tab" | "tabBack" | "sheet" | "expand" = "forward",
 ) {
   const from = {
     forward: "translate3d(44px,0,0)",
     back: "translate3d(-30px,0,0)",
-    tab: "translate3d(0,7px,0)",
-    sheet: "translate3d(0,15%,0) scale(.975)",
-    expand: "translate3d(0,48%,0) scale(.9)",
+    tab: "translate3d(16px,0,0)",
+    tabBack: "translate3d(-16px,0,0)",
+    sheet: "translate3d(0,18%,0) scale(.97)",
+    expand: "translate3d(0,45%,0) scale(.88)",
   }[kind];
   play(
     node,
     [
-      { transform: from, opacity: 0.2 },
+      { transform: from, opacity: 0.12 },
+      { opacity: 1, offset: 0.65 },
       { transform: "none", opacity: 1 },
     ],
-    kind === "expand" ? 300 : kind === "tab" ? 160 : 220,
+    kind === "expand" ? 340 : kind.startsWith("tab") ? 190 : 255,
   );
 }
 
@@ -55,11 +58,11 @@ export function trackMotion(
   info: Element | null,
   direction: number,
 ) {
-  const x = direction * 32;
+  const x = direction * 42;
   play(
     art,
     [
-      { transform: "translate3d(" + x + "px,0,0) scale(.96)", opacity: 0.4 },
+      { transform: "translate3d(" + x + "px,0,0) scale(.95)", opacity: 0.4 },
       { transform: "none", opacity: 1 },
     ],
     255,
@@ -70,7 +73,7 @@ export function trackMotion(
       { transform: "translate3d(" + x / 2 + "px,0,0)", opacity: 0 },
       { transform: "none", opacity: 1 },
     ],
-    210,
+    235,
   );
 }
 export function pulse(node: Element | null) {
@@ -130,8 +133,18 @@ export function dismiss(
   close = () => dialog.close(),
 ) {
   const mode = dialog.dataset.mode;
-  const end = { transform: "translate3d(0,100%,0)", borderRadius: "24px" };
-  play(dialog, [release(dialog), end], 215, () => {
-    if (dialog.open && dialog.dataset.mode === mode) close();
-  });
+  const end = {
+    transform: "translate3d(0,85%,0) scale(.92)",
+    borderRadius: "32px",
+    opacity: 0,
+  };
+  play(
+    dialog,
+    [release(dialog), end],
+    225,
+    () => {
+      if (dialog.open && dialog.dataset.mode === mode) close();
+    },
+    "cubic-bezier(.35,0,.28,1)",
+  );
 }

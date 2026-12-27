@@ -14,9 +14,9 @@ Play music from Files on your iPhone. Loop stores a copy in your browser so you 
 
 ## Which version is running?
 
-Open **Settings → About Loop**. Tap the silver rosette to open the exact source commit on GitHub. The eight characters on the rosette identify the running version. Its date and time appear below in UTC. The version and timestamp are available offline. The link requires a connection.
+Open **Settings → About Loop**. Tap the silver rosette to open the exact source commit on GitHub. The eight characters beside the badge identify the running version. The commit date and time are shown in UTC. The version and timestamp are available offline. The link requires a connection.
 
-To pick up an update, open Loop online and let the new version download. Close all Loop windows, then reopen the app. Your imported music stays in place.
+Updates are manual after initial setup. Open **Settings → About Loop → Check for updates**. Choose **Not now** to stay on your version, even after reopening, or **Install update** to save the new release. Use **Restart Loop** when paused, or keep listening and open the new version next time. Your imported music stays in place.
 
 ## Player controls
 
@@ -24,7 +24,7 @@ Swipe up on the mini-player’s cover or title to open **Now Playing**. Drag dow
 
 Tap **•••** or **Sleep** in Now Playing to open a menu over the cover. Drag the menu header down or tap outside it to return to the player.
 
-Open the gear to change appearance, EQ, speed, crossfade, artwork swipes, sorting, history and storage. See [Settings](docs/settings.md) for the full list.
+Tap **Settings** on the bottom bar to change appearance, EQ, speed, crossfade, artwork swipes, sorting, history and storage. See [Settings](docs/settings.md) for the full list.
 
 - Tap Previous or Next to change tracks. After three seconds, Previous restarts the current song. Hold either button to scan in five-second steps by default. Drag the timeline to preview a time and release to seek.
 - The numbers under **Now Playing** show the current position in the queue and its total length. Repeat cycles through off, all and one. Active controls have a dot beneath the icon.

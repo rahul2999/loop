@@ -32,6 +32,15 @@ function App() {
   );
 }
 createRoot($("main")).render(<App />);
+// Measure only on layout changes, including larger text and mini-player
+// visibility. The footer includes the safe area and space above its controls.
+const dock = $("footer");
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty(
+    "--dock-space",
+    dock.offsetHeight + "px",
+  );
+}).observe(dock, { box: "border-box" });
 for (const root of [player, $("#mini")])
   connectTransport(root, () => engine.audio);
 gestures({
@@ -43,4 +52,8 @@ gestures({
   expand: () => show("playing"),
   skip: (direction) => engine.step(direction),
 });
-offline();
+offline(
+  () =>
+    engine.audio.paused &&
+    !document.querySelector<HTMLButtonElement>("#add")!.disabled,
+);

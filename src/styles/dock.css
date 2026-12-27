@@ -1,6 +1,6 @@
 footer {
   position: fixed;
-  z-index: 2;
+  z-index: 5;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
@@ -9,8 +9,42 @@ footer {
   pointer-events: none;
   display: grid;
   gap: 9px;
-  padding: 24px 15px max(10px, calc(var(--safe-bottom) - 5px));
-  background: linear-gradient(transparent, var(--paper) 90%);
+  --bottom-gap: max(10px, calc(var(--safe-bottom) - 5px));
+  padding: 24px 15px var(--bottom-gap);
+  --dock-ground: var(--paper);
+  --dock-fill: var(--raised);
+  --dock-glint: #ffffff73;
+  --dock-text: #45454e;
+  --selection: #1462b41c;
+}
+body:has(#settings[open]) footer {
+  --dock-ground: var(--surface);
+}
+/* Soften text in the gaps without dimming the whole scroll view. */
+footer::before {
+  position: absolute;
+  content: "";
+  inset: auto 0 0;
+  height: calc(var(--bottom-gap) + 16px);
+  background: linear-gradient(transparent, var(--dock-ground) 82%);
+  z-index: -1;
+}
+.dark footer {
+  --dock-glint: #ffffff19;
+  --dock-text: #e0e0e8;
+  --dock-accent: #99ccff;
+  --selection: #87bbff30;
+}
+@supports (
+    (backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px))
+  ) {
+  footer {
+    --dock-fill: rgb(255 255 255 / 40%);
+  }
+  .dark footer {
+    --dock-fill: rgb(31 31 36 / 48%);
+  }
 }
 nav,
 #mini:not(:empty) {
@@ -18,14 +52,21 @@ nav,
   position: relative;
   isolation: isolate;
   border: 1px solid var(--edge);
-  background: var(--glass);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  background:
+    linear-gradient(
+      155deg,
+      var(--dock-glint),
+      transparent 32% 76%,
+      var(--dock-glint)
+    ),
+    var(--dock-fill);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
   box-shadow:
     inset 0 1.5px 1px var(--rim),
-    inset 0 -1px 1px var(--edge),
-    0 4px 24px #10102216,
-    0 2px 4px #10102205;
+    inset 0 0 0 1px var(--dock-glint),
+    0 6px 26px #08081e1c,
+    0 1px 4px #08081e0c;
 }
 nav {
   padding: 4px;
@@ -36,10 +77,13 @@ nav::before {
   content: "";
   position: absolute;
   inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) / 3);
+  width: calc((100% - 8px) / 4);
   z-index: -1;
   border-radius: 30px;
-  background: var(--faint);
+  background: var(--selection);
+  box-shadow:
+    inset 0 0 0 1px var(--dock-glint),
+    inset 0 1px 2px var(--rim);
 }
 nav:has(button:nth-child(2)[aria-current="true"])::before {
   transform: translateX(100%);
@@ -47,10 +91,15 @@ nav:has(button:nth-child(2)[aria-current="true"])::before {
 nav:has(button:nth-child(3)[aria-current="true"])::before {
   transform: translateX(200%);
 }
+nav:has(button:nth-child(4)[aria-current="true"])::before {
+  transform: translateX(300%);
+}
 nav button {
-  flex: 1;
-  color: var(--muted);
-  font-size: 0.6875rem;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--dock-text);
+  font-size: min(0.6875rem, 3.95vw, 18px);
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.012em;
@@ -59,7 +108,7 @@ nav button {
   border-radius: 30px;
 }
 nav button[aria-current="true"] {
-  color: var(--ink);
+  color: var(--dock-accent, #005cb9);
   font-weight: 680;
 }
 nav svg {
@@ -79,6 +128,15 @@ nav [data-do="Search"] svg {
   border-radius: 22px;
   overflow: hidden;
 }
+#mini:not(:empty) + nav::after {
+  content: "";
+  position: absolute;
+  inset: -18px 0 auto;
+  height: 22px;
+  z-index: -1;
+  background: linear-gradient(transparent, var(--dock-ground) 52%, transparent);
+  pointer-events: none;
+}
 #mini .row {
   gap: 11px;
   min-width: 0;
@@ -92,6 +150,7 @@ nav [data-do="Search"] svg {
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 #mini .row small {
+  color: var(--dock-text);
   font-size: 0.8125rem;
   margin-top: 1px;
 }
@@ -120,6 +179,29 @@ nav [data-do="Search"] svg {
 }
 @media (prefers-reduced-motion: no-preference) {
   nav::before {
-    transition: transform 0.3s cubic-bezier(0.22, 0.78, 0.24, 1.1);
+    transition: transform 0.34s cubic-bezier(0.22, 0.86, 0.24, 1.06);
+  }
+  nav button[aria-current="true"] svg {
+    animation: tab-select 0.32s ease-out;
+  }
+}
+@keyframes tab-select {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: translateY(-1px) scale(1.07);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  footer nav,
+  #mini:not(:empty) {
+    background: var(--raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--line);
   }
 }
